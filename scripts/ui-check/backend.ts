@@ -112,7 +112,7 @@ const STAGES: StageRow[] = [
     start: { date: '2026-11-03', at: null },
     end: SWITCH,
   },
-  { name: 'MAD', estimateMinutes: 4200, dueDate: '2027-01-10', start: SWITCH, end: null },
+  { name: '混剪', estimateMinutes: 4200, dueDate: '2027-01-10', start: SWITCH, end: null },
   { name: '第三个短片', estimateMinutes: 3000, dueDate: null, start: null, end: null },
 ];
 
@@ -316,9 +316,9 @@ export function createBackend(scene: Scene): Record<string, (args: never) => unk
     preview_plan: preview,
     preview_stage: preview,
     preview_finish: (): Api.FinishPreview => ({
-      studiedSeconds: 189 * 3600,
+      studiedSeconds: 62 * 3600,
       afterSeconds: 2 * 3600,
-      days: 79,
+      days: 34,
     }),
     get_timeline: ({ planId }: { planId: number }) => {
       const item = plans[planId - 1];
