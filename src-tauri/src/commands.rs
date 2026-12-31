@@ -9,12 +9,14 @@ use crate::db::Db;
 #[cfg(desktop)]
 use crate::desktop;
 use crate::domain::model::{
-    AdjustRequest, Adjustment, AllocationPreview, Clock, DayDetail, MonthOverview,
-    PendingShortfall, Plan, PlanInput, PlanSummary, Session, SessionInput, TimerStatus, Todo,
-    TodoInput, TodoPatch,
+    AdjustRequest, Adjustment, AllocationPreview, Clock, DayDetail, FinishPreview, MonthOverview,
+    PendingShortfall, Plan, PlanInput, PlanSummary, Session, SessionInput, StageEdge, StageInput,
+    StagePiece, Timeline, TimerStatus, Todo, TodoInput, TodoPatch,
 };
 use crate::domain::settings::Settings;
-use crate::domain::{Ctx, adjustments, corrections, overview, plans, sessions, settings, todos};
+use crate::domain::{
+    Ctx, adjustments, corrections, overview, plans, sessions, settings, stages, timeline, todos,
+};
 use crate::error::{AppError, AppResult};
 #[cfg(desktop)]
 use crate::float;
@@ -88,8 +90,15 @@ pub async fn list_plans(db: State<'_, Db>, include_archived: bool) -> AppResult<
 }
 
 #[tauri::command]
-pub async fn preview_plan(input: PlanInput) -> AppResult<AllocationPreview> {
-    plans::preview(&input)
+pub async fn preview_plan(
+    db: State<'_, Db>,
+    id: Option<i64>,
+    input: PlanInput,
+) -> AppResult<AllocationPreview> {
+    db.with(|conn| {
+        let ctx = Ctx::load(conn)?;
+        plans::preview(conn, &ctx, id, &input)
+    })
 }
 
 #[tauri::command]
@@ -116,6 +125,89 @@ pub async fn set_plan_archived(db: State<'_, Db>, id: i64, archived: bool) -> Ap
 #[tauri::command]
 pub async fn delete_plan(db: State<'_, Db>, id: i64) -> AppResult<()> {
     db.with(|conn| plans::delete(conn, id))
+}
+
+// ---------- 阶段 ----------
+
+#[tauri::command]
+pub async fn preview_stage(
+    db: State<'_, Db>,
+    plan_id: i64,
+    id: Option<i64>,
+    input: StageInput,
+) -> AppResult<AllocationPreview> {
+    db.with(|conn| {
+        let ctx = Ctx::load(conn)?;
+        stages::preview(conn, &ctx, plan_id, id, &input)
+    })
+}
+
+#[tauri::command]
+pub async fn save_stage(
+    db: State<'_, Db>,
+    plan_id: i64,
+    id: Option<i64>,
+    input: StageInput,
+) -> AppResult<()> {
+    db.with(|conn| {
+        let ctx = Ctx::load(conn)?;
+        stages::save(conn, &ctx, plan_id, id, &input)
+    })
+}
+
+#[tauri::command]
+pub async fn preview_finish(
+    db: State<'_, Db>,
+    id: i64,
+    end: Option<StageEdge>,
+) -> AppResult<FinishPreview> {
+    db.with(|conn| stages::preview_finish(conn, &Ctx::load(conn)?, id, end.as_ref()))
+}
+
+#[tauri::command]
+pub async fn finish_stage(db: State<'_, Db>, id: i64, end: Option<StageEdge>) -> AppResult<()> {
+    db.with(|conn| {
+        let ctx = Ctx::load(conn)?;
+        stages::finish(conn, &ctx, id, end.as_ref())
+    })
+}
+
+#[tauri::command]
+pub async fn reopen_stage(db: State<'_, Db>, id: i64) -> AppResult<()> {
+    db.with(|conn| {
+        let ctx = Ctx::load(conn)?;
+        stages::reopen(conn, &ctx, id)
+    })
+}
+
+#[tauri::command]
+pub async fn delete_stage(db: State<'_, Db>, id: i64) -> AppResult<()> {
+    db.with(|conn| stages::delete(conn, id))
+}
+
+/// 时间线；给了 `pieces` 是按它重新划分以后的样子，不保存
+#[tauri::command]
+pub async fn get_timeline(
+    db: State<'_, Db>,
+    plan_id: i64,
+    pieces: Option<Vec<StagePiece>>,
+) -> AppResult<Timeline> {
+    db.with(|conn| {
+        let ctx = Ctx::load(conn)?;
+        timeline::get(conn, &ctx, plan_id, pieces.as_deref())
+    })
+}
+
+#[tauri::command]
+pub async fn divide_stages(
+    db: State<'_, Db>,
+    plan_id: i64,
+    pieces: Vec<StagePiece>,
+) -> AppResult<()> {
+    db.with(|conn| {
+        let ctx = Ctx::load(conn)?;
+        timeline::divide(conn, &ctx, plan_id, &pieces)
+    })
 }
 
 // ---------- 概览 ----------

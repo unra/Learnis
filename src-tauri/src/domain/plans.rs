@@ -1,14 +1,12 @@
-//! 学习计划：增删改查与每日基础分配。
-
-use std::collections::HashMap;
+//! 学习计划：增删改查。每天学多少由进行中的阶段决定，见 [`super::stages`]。
 
 use chrono::{Duration, NaiveDate};
-use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use super::Ctx;
-use super::allocation::{ALL_WEEKDAYS, distribute, study_days};
+use super::allocation::ALL_WEEKDAYS;
 use super::model::{AllocationPreview, Plan, PlanInput, PlanSummary};
-use super::{corrections, sessions};
+use super::{sessions, stages};
 use crate::error::{AppError, AppResult};
 use crate::time::{format_date, parse_date};
 
@@ -17,11 +15,10 @@ pub const COLORS: &[&str] = &[
     "blue", "purple", "pink", "red", "orange", "yellow", "green", "teal", "gray",
 ];
 
-const MAX_NAME_CHARS: usize = 40;
-const MAX_GOAL_CHARS: usize = 500;
-const MAX_TOTAL_MINUTES: i64 = 100_000 * 60;
-const MAX_RANGE_DAYS: i64 = 3660;
-const NO_STUDY_DAYS: &str = "期限内没有勾选的学习日";
+pub(super) const MAX_NAME_CHARS: usize = 40;
+pub(super) const MAX_GOAL_CHARS: usize = 500;
+pub(super) const MAX_TOTAL_MINUTES: i64 = 100_000 * 60;
+pub(super) const MAX_RANGE_DAYS: i64 = 3660;
 
 const SELECT_PLAN: &str = "SELECT id, name, goal, color, total_minutes, start_date, end_date, \
                            study_weekdays, archived, created_at, updated_at FROM plans";
@@ -42,19 +39,9 @@ fn map_plan(row: &Row) -> rusqlite::Result<Plan> {
     })
 }
 
-/// 校验后的计划输入
-struct Validated {
-    name: String,
-    goal: String,
-    color: String,
-    total_minutes: i64,
-    start: NaiveDate,
-    end: NaiveDate,
-    weekdays: u8,
-}
-
-fn validate(input: &PlanInput) -> AppResult<Validated> {
-    let name = input.name.trim().to_string();
+/// 校验计划自己的内容，返回去掉首尾空格的名称和目标说明；阶段的由 [`stages`] 校验
+fn validate(input: &PlanInput) -> AppResult<(&str, &str)> {
+    let name = input.name.trim();
     if name.is_empty() {
         return Err(AppError::invalid("请填写计划名称"));
     }
@@ -63,7 +50,7 @@ fn validate(input: &PlanInput) -> AppResult<Validated> {
             "计划名称不能超过 {MAX_NAME_CHARS} 个字"
         )));
     }
-    let goal = input.goal.trim().to_string();
+    let goal = input.goal.trim();
     if goal.chars().count() > MAX_GOAL_CHARS {
         return Err(AppError::invalid(format!(
             "目标说明不能超过 {MAX_GOAL_CHARS} 个字"
@@ -72,32 +59,17 @@ fn validate(input: &PlanInput) -> AppResult<Validated> {
     if !COLORS.contains(&input.color.as_str()) {
         return Err(AppError::invalid("不支持的计划颜色"));
     }
-    if input.total_minutes <= 0 {
-        return Err(AppError::invalid("总时长必须大于 0"));
-    }
-    if input.total_minutes > MAX_TOTAL_MINUTES {
-        return Err(AppError::invalid("总时长过大"));
+    match input.total_minutes {
+        Some(..=0) => return Err(AppError::invalid("总时长必须大于 0")),
+        Some(minutes) if minutes > MAX_TOTAL_MINUTES => {
+            return Err(AppError::invalid("总时长过大"));
+        }
+        _ => {}
     }
     if input.study_weekdays == 0 || input.study_weekdays > ALL_WEEKDAYS {
         return Err(AppError::invalid("请至少选择一个学习日"));
     }
-    let start = parse_date(&input.start_date)?;
-    let end = parse_date(&input.end_date)?;
-    if end < start {
-        return Err(AppError::invalid("期限不能早于开始日期"));
-    }
-    if (end - start).num_days() > MAX_RANGE_DAYS {
-        return Err(AppError::invalid("期限不能超过 10 年"));
-    }
-    Ok(Validated {
-        name,
-        goal,
-        color: input.color.clone(),
-        total_minutes: input.total_minutes,
-        start,
-        end,
-        weekdays: input.study_weekdays,
-    })
+    Ok((name, goal))
 }
 
 pub fn get(conn: &Connection, id: i64) -> AppResult<Plan> {
@@ -122,164 +94,132 @@ pub fn list(conn: &Connection, include_archived: bool) -> AppResult<Vec<Plan>> {
 /// 计划卡片上的柱状图看最近几天
 const RECENT_DAYS: i64 = 14;
 
-/// 计划列表 + 累计学习时长 + 最近 14 天每天学了多久
+/// 计划列表 + 各阶段 + 累计学习时长 + 最近 14 天每天学了多久
 pub fn list_summaries(
     conn: &Connection,
     ctx: &Ctx,
     include_archived: bool,
 ) -> AppResult<Vec<PlanSummary>> {
-    let plans = list(conn, include_archived)?;
-    let mut stmt = conn.prepare(
-        "SELECT plan_id, SUM(MAX(COALESCE(end_at, ?1) - start_at - held_ms, 0)) FROM sessions GROUP BY plan_id",
-    )?;
-    let studied: HashMap<i64, i64> = stmt
-        .query_map([ctx.now_ms], |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect::<rusqlite::Result<_>>()?;
-    // 累计时长 = 学习记录 + 手动修正
-    let corrections = corrections::total_by_plan(conn)?;
     let recent_days: Vec<NaiveDate> = (0..RECENT_DAYS)
         .rev()
         .map(|back| ctx.today - Duration::days(back))
         .collect();
     let recent = sessions::studied_by_plan_day(conn, ctx, recent_days[0], ctx.today)?;
 
-    plans
+    list(conn, include_archived)?
         .into_iter()
         .map(|plan| {
-            let start = parse_date(&plan.start_date)?;
-            let end = parse_date(&plan.end_date)?;
-            let study_day_count = study_days(start, end, plan.study_weekdays).len() as i64;
-            let studied_seconds = (studied.get(&plan.id).copied().unwrap_or(0) / 1000
-                + corrections.get(&plan.id).copied().unwrap_or(0))
-            .max(0);
+            let progress = stages::progress(conn, ctx, plan.id)?;
             let recent_seconds = recent_days
                 .iter()
                 .map(|date| recent.get(&(plan.id, *date)).copied().unwrap_or(0))
                 .collect();
             Ok(PlanSummary {
                 plan,
-                studied_seconds,
-                study_day_count,
+                studied_seconds: progress.studied_seconds,
+                stages: progress.stages,
+                daily_minutes: progress.daily_minutes,
                 recent_seconds,
             })
         })
         .collect()
 }
 
-/// 不落库，预览均分结果
-pub fn preview(input: &PlanInput) -> AppResult<AllocationPreview> {
-    let v = validate(input)?;
-    let days = study_days(v.start, v.end, v.weekdays);
-    if days.is_empty() {
-        return Err(AppError::invalid(NO_STUDY_DAYS));
-    }
-    let parts = distribute(v.total_minutes, &days);
-    Ok(AllocationPreview {
-        study_day_count: days.len() as i64,
-        min_daily_minutes: parts.iter().map(|(_, m)| *m).min().unwrap_or(0),
-        max_daily_minutes: parts.iter().map(|(_, m)| *m).max().unwrap_or(0),
-    })
+/// 保存后每天多少（`id` 为空是新建）：照样存一遍，看完结果再撤销，所以和真的保存一定对得上
+pub fn preview(
+    conn: &mut Connection,
+    ctx: &Ctx,
+    id: Option<i64>,
+    input: &PlanInput,
+) -> AppResult<AllocationPreview> {
+    let tx = conn.transaction()?;
+    let id = match id {
+        Some(id) => update_in(&tx, ctx, id, input).map(|()| id)?,
+        None => create_in(&tx, ctx, input)?,
+    };
+    stages::reallocate(&tx, ctx, &get(&tx, id)?)
 }
 
+/// 新建计划和它的第一个阶段
 pub fn create(conn: &mut Connection, ctx: &Ctx, input: &PlanInput) -> AppResult<Plan> {
-    let v = validate(input)?;
-    let days = study_days(v.start, v.end, v.weekdays);
-    if days.is_empty() {
-        return Err(AppError::invalid(NO_STUDY_DAYS));
-    }
-
     let tx = conn.transaction()?;
-    tx.execute(
-        "INSERT INTO plans (name, goal, color, total_minutes, start_date, end_date, study_weekdays, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)",
-        params![
-            v.name,
-            v.goal,
-            v.color,
-            v.total_minutes,
-            format_date(v.start),
-            format_date(v.end),
-            v.weekdays,
-            ctx.now_ms
-        ],
-    )?;
-    let id = tx.last_insert_rowid();
-    insert_days(&tx, id, &distribute(v.total_minutes, &days))?;
+    let id = create_in(&tx, ctx, input)?;
     tx.commit()?;
     get(conn, id)
 }
 
-/// 编辑计划。只有总时长、日期或学习日变化时才重新分配：
-/// 今天之前的基础分配保持不变，剩余时长重新均分到今天及以后的学习日；
-/// 已有的调整（调入 / 调出）不受影响。
-pub fn update(conn: &mut Connection, ctx: &Ctx, id: i64, input: &PlanInput) -> AppResult<Plan> {
-    let v = validate(input)?;
-    let old = get(conn, id)?;
-    let allocation_changed = old.total_minutes != v.total_minutes
-        || old.start_date != format_date(v.start)
-        || old.end_date != format_date(v.end)
-        || old.study_weekdays != v.weekdays;
-
-    let tx = conn.transaction()?;
-    tx.execute(
-        "UPDATE plans SET name = ?1, goal = ?2, color = ?3, total_minutes = ?4, start_date = ?5,
-                end_date = ?6, study_weekdays = ?7, updated_at = ?8
-         WHERE id = ?9",
+fn create_in(conn: &Connection, ctx: &Ctx, input: &PlanInput) -> AppResult<i64> {
+    let (name, goal) = validate(input)?;
+    let Some((stage, start)) = input
+        .stage
+        .as_ref()
+        .and_then(|stage| Some((stage, stage.start.as_ref()?)))
+    else {
+        return Err(AppError::invalid("请设定从哪天开始"));
+    };
+    conn.execute(
+        "INSERT INTO plans (name, goal, color, total_minutes, start_date, end_date, study_weekdays, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)",
         params![
-            v.name,
-            v.goal,
-            v.color,
-            v.total_minutes,
-            format_date(v.start),
-            format_date(v.end),
-            v.weekdays,
+            name,
+            goal,
+            input.color,
+            input.total_minutes,
+            format_date(parse_date(&start.date)?),
+            input.end_date,
+            input.study_weekdays,
+            ctx.now_ms
+        ],
+    )?;
+    let id = conn.last_insert_rowid();
+    stages::save_in(conn, ctx, &get(conn, id)?, None, stage)?;
+    Ok(id)
+}
+
+/// 编辑计划。学习日变了才重排今天及以后的目标；已有的调整（调入 / 调出）不受影响。
+/// 只有一个阶段的计划可以连那个阶段一起改
+pub fn update(conn: &mut Connection, ctx: &Ctx, id: i64, input: &PlanInput) -> AppResult<Plan> {
+    let tx = conn.transaction()?;
+    update_in(&tx, ctx, id, input)?;
+    tx.commit()?;
+    get(conn, id)
+}
+
+fn update_in(conn: &Connection, ctx: &Ctx, id: i64, input: &PlanInput) -> AppResult<()> {
+    let (name, goal) = validate(input)?;
+    let old = get(conn, id)?;
+    if let Some(end) = &input.end_date {
+        let days = (parse_date(end)? - parse_date(&old.start_date)?).num_days();
+        if days < 0 {
+            return Err(AppError::invalid("期限不能早于开始日期"));
+        }
+        if days > MAX_RANGE_DAYS {
+            return Err(AppError::invalid("期限不能超过 10 年"));
+        }
+    }
+    conn.execute(
+        "UPDATE plans SET name = ?1, goal = ?2, color = ?3, total_minutes = ?4, end_date = ?5,
+                study_weekdays = ?6, updated_at = ?7
+         WHERE id = ?8",
+        params![
+            name,
+            goal,
+            input.color,
+            input.total_minutes,
+            input.end_date,
+            input.study_weekdays,
             ctx.now_ms,
             id
         ],
     )?;
-    if allocation_changed {
-        reallocate(&tx, id, ctx.today, &v)?;
+    if let Some(stage) = &input.stage {
+        let [only] = &stages::list(conn, id)?[..] else {
+            return Err(AppError::conflict("这个计划已经分了阶段，请到计划里改"));
+        };
+        stages::save_in(conn, ctx, &get(conn, id)?, Some(only.id), stage)?;
     }
-    tx.commit()?;
-    get(conn, id)
-}
-
-fn reallocate(tx: &Transaction, plan_id: i64, today: NaiveDate, v: &Validated) -> AppResult<()> {
-    // 保留今天之前、且仍在新期限内的基础分配
-    tx.execute(
-        "DELETE FROM plan_days WHERE plan_id = ?1 AND (date >= ?2 OR date < ?3 OR date > ?4)",
-        params![
-            plan_id,
-            format_date(today),
-            format_date(v.start),
-            format_date(v.end)
-        ],
-    )?;
-    let frozen: i64 = tx.query_row(
-        "SELECT COALESCE(SUM(base_minutes), 0) FROM plan_days WHERE plan_id = ?1",
-        [plan_id],
-        |row| row.get(0),
-    )?;
-    let remaining = (v.total_minutes - frozen).max(0);
-    let from = v.start.max(today);
-    let days = if from <= v.end {
-        study_days(from, v.end, v.weekdays)
-    } else {
-        Vec::new()
-    };
-    if days.is_empty() && remaining > 0 {
-        return Err(AppError::invalid(
-            "期限内已经没有可分配的学习日，请延长期限或增加学习日",
-        ));
-    }
-    insert_days(tx, plan_id, &distribute(remaining, &days))
-}
-
-fn insert_days(tx: &Transaction, plan_id: i64, parts: &[(NaiveDate, i64)]) -> AppResult<()> {
-    let mut stmt =
-        tx.prepare("INSERT INTO plan_days (plan_id, date, base_minutes) VALUES (?1, ?2, ?3)")?;
-    for (date, minutes) in parts {
-        stmt.execute(params![plan_id, format_date(*date), minutes])?;
+    if old.study_weekdays != input.study_weekdays {
+        stages::reallocate(conn, ctx, &get(conn, id)?)?;
     }
     Ok(())
 }
@@ -314,7 +254,7 @@ pub fn last_used(conn: &Connection) -> AppResult<Option<Plan>> {
     }
 }
 
-/// 删除计划及其全部分配、调整和学习记录
+/// 删除计划及其全部阶段、分配、调整和学习记录
 pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
     let changed = conn.execute("DELETE FROM plans WHERE id = ?1", [id])?;
     if changed == 0 {
@@ -322,6 +262,9 @@ pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+use super::model::{StageEdge, StageInput};
 
 /// 读取某计划的全部基础分配（测试与调试用）
 #[cfg(test)]
@@ -335,16 +278,27 @@ pub fn base_allocation(conn: &Connection, plan_id: i64) -> Vec<(String, i64)> {
         .unwrap()
 }
 
+/// 一个阶段的计划：`total_minutes` 分到 `start` ~ `end`
 #[cfg(test)]
 pub(crate) fn sample_input(total_minutes: i64, start: &str, end: &str) -> PlanInput {
     PlanInput {
         name: "AE".into(),
         goal: String::new(),
         color: "blue".into(),
-        total_minutes,
-        start_date: start.into(),
-        end_date: end.into(),
+        total_minutes: None,
+        end_date: None,
         study_weekdays: ALL_WEEKDAYS,
+        stage: Some(StageInput {
+            name: String::new(),
+            goal: String::new(),
+            estimate_minutes: Some(total_minutes),
+            due_date: Some(end.into()),
+            start: Some(StageEdge {
+                date: start.into(),
+                at: None,
+            }),
+            extend_minutes: None,
+        }),
     }
 }
 
@@ -449,7 +403,12 @@ mod tests {
 
     #[test]
     fn preview_reports_daily_range() {
-        let preview = preview(&sample_input(1000, "2026-11-01", "2026-11-03")).unwrap();
+        let mut conn = conn();
+        let ctx = ctx_at("2026-11-01", 9);
+        let input = sample_input(1000, "2026-11-01", "2026-11-03");
+        let preview = preview(&mut conn, &ctx, None, &input).unwrap();
+        // 只是看看，什么都没留下
+        assert!(list(&conn, true).unwrap().is_empty());
         assert_eq!(preview.study_day_count, 3);
         assert_eq!(preview.min_daily_minutes, 333);
         assert_eq!(preview.max_daily_minutes, 334);

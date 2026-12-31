@@ -1,0 +1,36 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* 吸附在面板底部（抵消面板内容区的底部内边距） */
+.footer {
+  position: sticky;
+  bottom: calc(var(--space-6) * -1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 calc(var(--space-6) * -1) calc(var(--space-6) * -1);
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border-top: 1px solid var(--color-separator);
+  background: var(--color-bg-elevated);
+}
+
+.note {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-link);
+}
+
+.error {
+  font-size: var(--text-body);
+  color: var(--color-danger);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+}

@@ -7,6 +7,7 @@ import { Sheet } from '../components/ui/Sheet';
 import { useToast } from '../components/ui/toast/ToastContext';
 import { PlanCard } from '../features/plans/PlanCard';
 import { PlanSheet } from '../features/plans/PlanSheet';
+import { StageSheets, type StageTask } from '../features/stages/StageSheets';
 import blocks from '../styles/blocks.module.css';
 import page from '../styles/page.module.css';
 import styles from './PlansPage.module.css';
@@ -24,37 +25,41 @@ export function PlansPage() {
   const toast = useToast();
   const [editing, setEditing] = useState<PlanSummary | null>(null);
   const [creating, setCreating] = useState(false);
+  const [task, setTask] = useState<StageTask | null>(null);
   const [deleting, setDeleting] = useState<PlanSummary | null>(null);
 
   const active = plans?.filter((plan) => !plan.archived) ?? [];
   const archived = plans?.filter((plan) => plan.archived) ?? [];
 
-  const renderCard = (plan: PlanSummary) => (
-    <PlanCard
-      key={plan.id}
-      plan={plan}
-      today={clock?.today}
-      onEdit={() => setEditing(plan)}
-      onDelete={() => setDeleting(plan)}
-      onToggleArchive={() =>
-        setArchived.mutate(
-          { id: plan.id, archived: !plan.archived },
-          {
-            onSuccess: () =>
-              toast.show(plan.archived ? '已恢复计划' : '已归档，不再分配新的每日目标'),
-            onError: toast.error,
-          },
-        )
-      }
-    />
-  );
+  const today = clock?.today;
+  const renderCard = (plan: PlanSummary) =>
+    today && (
+      <PlanCard
+        key={plan.id}
+        plan={plan}
+        today={today}
+        onEdit={() => setEditing(plan)}
+        onTask={setTask}
+        onDelete={() => setDeleting(plan)}
+        onToggleArchive={() =>
+          setArchived.mutate(
+            { id: plan.id, archived: !plan.archived },
+            {
+              onSuccess: () =>
+                toast.show(plan.archived ? '已恢复计划' : '已归档，不再分配新的每日目标'),
+              onError: toast.error,
+            },
+          )
+        }
+      />
+    );
 
   return (
     <>
       <div className={page.page}>
         <header className={page.header}>
           <h1 className={page.title}>计划</h1>
-          <p className={page.subtitle}>每个计划都是一个总时长和一个期限。</p>
+          <p className={page.subtitle}>一个计划长期累计，可以分成一个个阶段来做。</p>
         </header>
 
         {error && <p className={blocks.errorText}>{error.message}</p>}
@@ -94,6 +99,7 @@ export function PlansPage() {
 
         <PlanSheet open={creating} onClose={() => setCreating(false)} />
         <PlanSheet open={editing !== null} plan={editing} onClose={() => setEditing(null)} />
+        <StageSheets task={task} onTask={setTask} />
 
         <Sheet
           open={deleting !== null}

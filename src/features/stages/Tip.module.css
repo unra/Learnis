@@ -1,0 +1,7 @@
+.tip {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+  font-size: var(--text-footnote);
+  color: var(--color-text-secondary);
+}

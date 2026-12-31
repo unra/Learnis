@@ -12,7 +12,7 @@ use super::model::{
     Clock, DayCell, DayDetail, DayPlanEntry, DayStatus, MonthOverview, Plan, PlanDayProgress,
     TimerStatus,
 };
-use super::{corrections, plans, sessions, todos};
+use super::{corrections, plans, sessions, stages, todos};
 use crate::error::{AppError, AppResult};
 use crate::time::{day_range_ms, format_date, next_day, parse_date, prev_day};
 
@@ -41,7 +41,7 @@ fn display_tenths_of_hour(seconds: i64) -> i64 {
 /// 月历中一天的状态。
 ///
 /// 多学按月历上显示的数字判定（已学显示的小时数比目标大）：计时常会多跑几秒到几分钟，
-/// 显示 2.1/2.1h 的日子仍算达标，颜色和数字始终对得上。没有目标却学了也算多学。
+/// 显示 2.1/2.1h 的日子仍算达标，颜色和数字始终对得上。没有目标却学了就是学过，不算多学。
 pub fn day_status(
     target_minutes: i64,
     studied_seconds: i64,
@@ -51,7 +51,7 @@ pub fn day_status(
 ) -> DayStatus {
     if target_minutes <= 0 {
         return if studied_seconds > 0 {
-            DayStatus::Overtime
+            DayStatus::Studied
         } else {
             DayStatus::Rest
         };
@@ -85,6 +85,7 @@ pub fn month(conn: &Connection, ctx: &Ctx, year: i32, month: u32) -> AppResult<M
     let plans = plans::list(conn, true)?;
     let ledger = load_ledger(conn, first, last, None)?;
     let studied = sessions::studied_by_plan_day(conn, ctx, first, last)?;
+    let since = stages::pending_since(conn, ctx)?;
 
     let mut days = Vec::new();
     let mut totals: Vec<PlanDayProgress> = plans
@@ -118,7 +119,7 @@ pub fn month(conn: &Connection, ctx: &Ctx, year: i32, month: u32) -> AppResult<M
             cell.studied_seconds += seconds;
             cell.plan_count += 1;
             cell.adjusted |= entry.adjusted();
-            if date < ctx.today && !plan.archived {
+            if date < ctx.today && since.get(&plan.id).is_some_and(|since| date >= *since) {
                 cell.pending_minutes += shortfall_minutes(target, seconds);
             }
             cell.plans.push(PlanDayProgress {
@@ -157,25 +158,27 @@ pub fn day(conn: &Connection, ctx: &Ctx, date: &str) -> AppResult<DayDetail> {
     let plans = plans::list(conn, true)?;
     let ledger = load_ledger(conn, date, date, None)?;
     let studied = sessions::studied_by_plan_day(conn, ctx, date, date)?;
+    let since = stages::pending_since(conn, ctx)?;
 
     let mut entries = Vec::new();
     for plan in &plans {
         let entry = ledger.get(&(plan.id, date)).copied().unwrap_or_default();
         let seconds = studied.get(&(plan.id, date)).copied().unwrap_or(0);
-        let start = parse_date(&plan.start_date)?;
-        let end = parse_date(&plan.end_date)?;
         let is_study_day = !plan.archived
-            && (start..=end).contains(&date)
+            && date >= parse_date(&plan.start_date)?
             && is_study_weekday(date, plan.study_weekdays);
         let target = effective_target(plan, &entry, date, ctx.today);
-        if !is_study_day && target == 0 && seconds == 0 && !entry.adjusted() {
+        // 今天没有目标也列出来，照样可以学；别的日子什么都没有就不列
+        let listed = is_study_day && date == ctx.today;
+        if !listed && target == 0 && seconds == 0 && !entry.adjusted() {
             continue;
         }
-        let pending_minutes = if date < ctx.today && !plan.archived {
-            shortfall_minutes(target, seconds)
-        } else {
-            0
-        };
+        let pending_minutes =
+            if date < ctx.today && since.get(&plan.id).is_some_and(|since| date >= *since) {
+                shortfall_minutes(target, seconds)
+            } else {
+                0
+            };
         entries.push(DayPlanEntry {
             plan_id: plan.id,
             name: plan.name.clone(),
@@ -282,12 +285,12 @@ mod tests {
         let today = d("2026-11-17");
         assert_eq!(day_status(0, 0, 0, today, today), DayStatus::Rest);
         assert_eq!(day_status(0, 0, 0, d("2026-11-20"), today), DayStatus::Rest);
-        // 没有目标却学了，全部算多学
+        // 没有目标却学了，不算多学
         assert_eq!(
             day_status(0, 600, 0, d("2026-11-15"), today),
-            DayStatus::Overtime
+            DayStatus::Studied
         );
-        assert_eq!(day_status(0, 30, 0, today, today), DayStatus::Overtime);
+        assert_eq!(day_status(0, 30, 0, today, today), DayStatus::Studied);
     }
 
     #[test]

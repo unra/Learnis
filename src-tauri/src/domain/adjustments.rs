@@ -14,7 +14,7 @@ use super::Ctx;
 use super::allocation::{distribute, is_study_weekday, next_study_day, study_days};
 use super::model::{AdjustItem, AdjustMode, AdjustRequest, Adjustment, PendingShortfall, Plan};
 use super::settings::ShortfallDefault;
-use super::{plans, sessions};
+use super::{plans, sessions, stages};
 use crate::error::{AppError, AppResult};
 use crate::time::{format_date, next_day, parse_date, prev_day};
 
@@ -97,13 +97,17 @@ pub fn load_ledger(
     Ok(ledger)
 }
 
-/// 某计划某天还能调出的分钟数（= 尚未完成的部分）
+/// 某计划某天还能调出的分钟数（= 尚未完成的部分）。做完的阶段没学够的不再追究
 pub fn movable_minutes(
     conn: &Connection,
     ctx: &Ctx,
     plan_id: i64,
     date: NaiveDate,
 ) -> AppResult<i64> {
+    let since = stages::pending_since(conn, ctx)?;
+    if date < ctx.today && since.get(&plan_id).is_none_or(|since| date < *since) {
+        return Ok(0);
+    }
     let ledger = load_ledger(conn, date, date, Some(plan_id))?
         .remove(&(plan_id, date))
         .unwrap_or_default();
@@ -148,7 +152,8 @@ pub fn adjust(
         )));
     }
 
-    let items = plan_items(&plan, ctx, from, request)?;
+    let due = stages::current(conn, plan.id)?.and_then(|stage| stage.due_date);
+    let items = plan_items(&plan, due, ctx, from, request)?;
 
     let tx = conn.transaction()?;
     tx.execute(
@@ -168,9 +173,10 @@ pub fn adjust(
     get(conn, id)
 }
 
-/// 根据处理方式算出每段放到哪天、多少分钟
+/// 根据处理方式算出每段放到哪天、多少分钟。`due` 是进行中阶段的结束日期
 fn plan_items(
     plan: &Plan,
+    due: Option<String>,
     ctx: &Ctx,
     from: NaiveDate,
     request: &AdjustRequest,
@@ -179,7 +185,12 @@ fn plan_items(
     let earliest = next_day(from).max(ctx.today);
     match request.mode {
         AdjustMode::Spread => {
-            let end = parse_date(&plan.end_date)?;
+            let Some(end) = due else {
+                return Err(AppError::invalid(
+                    "没有结束日期，不知道均分到哪天为止，可以改用「拆分」或「全加到下一天」",
+                ));
+            };
+            let end = parse_date(&end)?;
             let days = if earliest <= end {
                 study_days(earliest, end, plan.study_weekdays)
             } else {
@@ -302,18 +313,15 @@ pub fn list_touching(conn: &Connection, date: NaiveDate) -> AppResult<Vec<Adjust
     ids.into_iter().map(|id| get(conn, id)).collect()
 }
 
-/// 过去的日子里尚未处理的未达标时长（不含已归档的计划）
+/// 过去的日子里尚未处理的未达标时长，只看各计划进行中的阶段
 pub fn pending(conn: &Connection, ctx: &Ctx) -> AppResult<Vec<PendingShortfall>> {
-    let plans: HashMap<i64, Plan> = plans::list(conn, false)?
+    let names: HashMap<i64, String> = plans::list(conn, false)?
         .into_iter()
-        .map(|plan| (plan.id, plan))
+        .map(|plan| (plan.id, plan.name))
         .collect();
+    let since = stages::pending_since(conn, ctx)?;
     let yesterday = prev_day(ctx.today);
-    let Some(earliest) = plans
-        .values()
-        .filter_map(|plan| parse_date(&plan.start_date).ok())
-        .min()
-    else {
+    let Some(earliest) = since.values().min().copied() else {
         return Ok(Vec::new());
     };
     if earliest > yesterday {
@@ -325,12 +333,12 @@ pub fn pending(conn: &Connection, ctx: &Ctx) -> AppResult<Vec<PendingShortfall>>
     let mut items: Vec<PendingShortfall> = ledger
         .iter()
         .filter_map(|((plan_id, date), entry)| {
-            let plan = plans.get(plan_id)?;
+            let since = since.get(plan_id)?;
             let seconds = studied.get(&(*plan_id, *date)).copied().unwrap_or(0);
             let minutes = shortfall_minutes(entry.target(), seconds);
-            (minutes > 0).then(|| PendingShortfall {
+            (minutes > 0 && date >= since).then(|| PendingShortfall {
                 plan_id: *plan_id,
-                plan_name: plan.name.clone(),
+                plan_name: names.get(plan_id).cloned().unwrap_or_default(),
                 date: format_date(*date),
                 minutes,
             })

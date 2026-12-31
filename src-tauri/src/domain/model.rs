@@ -2,18 +2,19 @@
 
 use serde::{Deserialize, Serialize};
 
-/// 学习计划
+/// 学习计划。总时长和期限只用来看长期进度，可以不设；每天学多少由进行中的阶段决定
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Plan {
     pub id: i64,
     pub name: String,
-    /// 想达到的水平 / 目标说明
+    /// 长期想达到的水平 / 目标说明
     pub goal: String,
     pub color: String,
-    pub total_minutes: i64,
+    pub total_minutes: Option<i64>,
+    /// 第一个阶段从哪天开始
     pub start_date: String,
-    pub end_date: String,
+    pub end_date: Option<String>,
     /// 学习日位掩码：bit0 = 周一 … bit6 = 周日
     pub study_weekdays: u8,
     pub archived: bool,
@@ -30,17 +31,132 @@ pub struct PlanInput {
     pub goal: String,
     #[serde(default = "default_color")]
     pub color: String,
-    pub total_minutes: i64,
-    pub start_date: String,
-    pub end_date: String,
+    #[serde(default)]
+    pub total_minutes: Option<i64>,
+    #[serde(default)]
+    pub end_date: Option<String>,
     pub study_weekdays: u8,
+    /// 新建时是第一个阶段；编辑只有一个阶段的计划时跟着一起改
+    #[serde(default)]
+    pub stage: Option<StageInput>,
 }
 
 fn default_color() -> String {
     "blue".into()
 }
 
-/// 计划列表项：计划 + 累计进度
+/// 阶段的一头：哪一天，以及那天的哪一刻。`at` 为空时整天都算；当天换阶段时才有时刻
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StageEdge {
+    pub date: String,
+    #[serde(default)]
+    pub at: Option<i64>,
+}
+
+/// 计划的一个阶段
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Stage {
+    pub id: i64,
+    pub plan_id: i64,
+    pub name: String,
+    pub goal: String,
+    pub estimate_minutes: Option<i64>,
+    /// 延长过的，这里留着最初的预估
+    pub first_estimate_minutes: Option<i64>,
+    pub due_date: Option<String>,
+    /// 从什么时候开始；为空表示还没开始
+    pub start: Option<StageEdge>,
+    /// 做到什么时候；为空表示还没做完
+    pub end: Option<StageEdge>,
+}
+
+/// 新建 / 编辑阶段的输入
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StageInput {
+    /// 留空时叫「第 N 阶段」
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub goal: String,
+    #[serde(default)]
+    pub estimate_minutes: Option<i64>,
+    #[serde(default)]
+    pub due_date: Option<String>,
+    /// 为空表示先排着；已经开始的不改开始的时间
+    #[serde(default)]
+    pub start: Option<StageEdge>,
+    /// 延长：在已经学了的上面还想学多少分钟。给了就不看 `estimate_minutes`
+    #[serde(default)]
+    pub extend_minutes: Option<i64>,
+}
+
+/// 阶段 + 在它的时间里学了多久
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StageSummary {
+    #[serde(flatten)]
+    pub stage: Stage,
+    pub studied_seconds: i64,
+}
+
+/// 完成一个阶段之前先看一眼：算到选的时候为止
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FinishPreview {
+    pub studied_seconds: i64,
+    /// 那之后又学了多久，会算进下一个阶段
+    pub after_seconds: i64,
+    /// 前后多少天
+    pub days: i64,
+}
+
+/// 调整过去的划分时的一段：到下一段开始为止
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StagePiece {
+    /// 为空表示新分出来的
+    #[serde(default)]
+    pub id: Option<i64>,
+    #[serde(default)]
+    pub name: String,
+    pub start: StageEdge,
+}
+
+/// 计划从开始到今天，每天学了多久、归哪个阶段
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Timeline {
+    /// 开始了的阶段，按时间先后
+    pub stages: Vec<StageSummary>,
+    pub days: Vec<TimelineDay>,
+    /// 同一个阶段里停得最久的那次之后，再开始学的那天：新的分界先放在这里
+    pub longest_break: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimelineDay {
+    pub date: String,
+    /// 那天排的目标
+    pub target_minutes: i64,
+    /// 各阶段学了多久，先学的在前
+    pub parts: Vec<TimelinePart>,
+    /// 可以从哪些时刻切开：前面学过的那几条记录的开头
+    pub cuts: Vec<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TimelinePart {
+    /// `Timeline::stages` 里的第几个；为空表示不在任何阶段里
+    pub stage: Option<usize>,
+    pub seconds: i64,
+}
+
+/// 计划列表项：计划 + 各阶段 + 累计进度
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlanSummary {
@@ -48,13 +164,15 @@ pub struct PlanSummary {
     pub plan: Plan,
     /// 累计学习时长（含超额、含正在进行的计时）
     pub studied_seconds: i64,
-    /// 期限内的学习日数量
-    pub study_day_count: i64,
+    /// 各阶段：开始了的按时间先后，没开始的排在后面
+    pub stages: Vec<StageSummary>,
+    /// 接下来每天排了多少分钟；没有目标时为 0
+    pub daily_minutes: i64,
     /// 最近 14 天（到今天为止，从早到晚）每天的学习秒数
     pub recent_seconds: Vec<i64>,
 }
 
-/// 新建计划前的分配预览
+/// 保存前的分配预览：今天及以后有几天有目标、每天多少
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AllocationPreview {
@@ -271,7 +389,7 @@ pub struct DayPlanEntry {
     pub plan_id: i64,
     pub name: String,
     pub color: String,
-    /// 当天是否为该计划的学习日（在期限内且勾选了这一天）
+    /// 当天是否为该计划的学习日（计划已经开始且勾选了这一天）
     pub is_study_day: bool,
     /// 实际目标 = 基础分配 - 调出 + 调入
     pub target_minutes: i64,
@@ -295,8 +413,10 @@ pub enum DayStatus {
     Progress,
     /// 学够了目标
     Done,
-    /// 多学：已学的小时数（按月历显示的 1 位小数）比目标大，或没有目标却学了
+    /// 多学：已学的小时数（按月历显示的 1 位小数）比目标大
     Overtime,
+    /// 没有目标，学了
+    Studied,
     /// 过去的日子没学够，还有挂起的时长
     Missed,
 }

@@ -11,6 +11,8 @@ export interface Scene {
   timer?: 'running' | 'over' | 'noTarget' | 'paused';
   /** 只有前几个计划；不写是四个进行中的加一个归档的 */
   plans?: number;
+  /** 第一个计划分成几个阶段：有进行中的 / 都做完了、下一个还没开始 / 只有一个，已经到期。不写是只有一个 */
+  stages?: 'several' | 'between' | 'expired';
   settings?: Partial<Settings>;
   /** 换掉某个后端命令的返回值 */
   replies?: Record<string, unknown>;
@@ -49,6 +51,18 @@ const MAIN: Row[] = [
   { name: '计划-一个', url: '/#/plans', plans: 1 },
   { name: '计划-没有', url: '/#/plans', plans: 0 },
   { name: '计划-新建面板', url: '/#/plans', click: '新建计划' },
+  { name: '月历-分了阶段', url: '/#/', plans: 1, stages: 'several' },
+  { name: '月历-到期', url: '/#/', plans: 1, stages: 'expired' },
+  { name: '计划-分了阶段', url: '/#/plans', plans: 1, stages: 'several' },
+  { name: '计划-到期', url: '/#/plans', stages: 'expired' },
+  { name: '计划详情-一个阶段', url: '/#/plans/1' },
+  { name: '计划详情-几个阶段', url: '/#/plans/1', stages: 'several' },
+  { name: '计划详情-到期', url: '/#/plans/1', stages: 'expired' },
+  { name: '计划详情-下一个还没开始', url: '/#/plans/1', stages: 'between' },
+  { name: '计划详情-调整划分', url: '/#/plans/1', stages: 'several', click: '调整划分' },
+  { name: '阶段-完成', url: '/#/plans/1', stages: 'expired', click: '完成，开始下一个' },
+  { name: '阶段-延长', url: '/#/plans/1', stages: 'expired', click: '延长' },
+  { name: '阶段-开始', url: '/#/plans/1', stages: 'between', click: '开始新阶段' },
   { name: '设置-通用', url: '/#/settings/general' },
   { name: '设置-外观', url: '/#/settings/appearance' },
   { name: '设置-计时', url: '/#/settings/timer' },
@@ -142,6 +156,14 @@ export const scenesOf = (skins: [string, Skin][]): Scene[] => [
   ...MAIN_MOVING,
   { name: '最小窗口-今天', url: '/#/today', theme: 'light', size: [960, 640] },
   { name: '最小窗口-计划', url: '/#/plans', theme: 'light', size: [960, 640] },
+  {
+    name: '最小窗口-调整划分',
+    url: '/#/plans/1',
+    theme: 'light',
+    stages: 'several',
+    click: '调整划分',
+    size: [960, 1100],
+  },
   ...[
     { name: '系统材质', settings: MATERIAL },
     { name: '系统材质-物理秒表', settings: { ...MATERIAL, ...ANALOG } },

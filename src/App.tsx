@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router/dom';
 import { AppLayout } from './layouts/AppLayout';
 import { CalendarPage } from './pages/CalendarPage';
 import { DayPage } from './pages/DayPage';
+import { PlanPage } from './pages/PlanPage';
 import { PlansPage } from './pages/PlansPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -16,6 +17,7 @@ const router = createHashRouter([
       { path: 'today', element: <DayPage /> },
       { path: 'day/:date', element: <DayPage /> },
       { path: 'plans', element: <PlansPage /> },
+      { path: 'plans/:id', element: <PlanPage /> },
       { path: 'settings/:section?', element: <SettingsPage /> },
     ],
   },
