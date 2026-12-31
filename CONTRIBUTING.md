@@ -101,6 +101,7 @@ src-tauri/src/       桌面端（Rust）
   platform/          和操作系统直接打交道的代码：win 是实现，other 是别的平台的占位
   commands.rs        暴露给前端的命令
   time.rs            时区、日界线与跨天切分
+src-tauri/installer-hooks.nsh   插进安装程序的几段脚本：接上旧发布者名下装的那份
 ```
 
 ## 提交规范

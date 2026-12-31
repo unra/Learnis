@@ -2,6 +2,7 @@
 
 mod compose;
 mod cursor;
+mod dialog;
 mod display;
 mod engine;
 mod float;
@@ -15,6 +16,7 @@ mod process;
 mod toast;
 mod topmost;
 
+pub use dialog::show_error;
 pub use display::displays;
 pub use engine::save_memory;
 pub use float::{float_handle, place_window};
