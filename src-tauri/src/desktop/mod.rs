@@ -4,6 +4,7 @@ pub mod away;
 pub mod hotkey;
 pub mod main_window;
 pub mod material;
+pub mod old_data;
 pub mod reminder;
 pub mod startup;
 pub mod tray;

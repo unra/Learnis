@@ -30,10 +30,15 @@ const SHOW_ONCE_FILE: &str = "show-window-on-next-start";
 /// 正式版的应用标识，和 `tauri.conf.json` 里的一样
 const OFFICIAL_ID: &str = "io.github.unra.learnis";
 
+/// 是不是正式版。开发版和换了标识的测试版不能碰正式版的数据和开机自启登记
+pub fn is_official(identifier: &str, debug: bool) -> bool {
+    identifier == OFFICIAL_ID && !debug
+}
+
 /// 启动项的名字。登记的是程序路径、每次启动都会更新，
 /// 开发版和换了标识的测试版要用另一个名字，不然打开一次就把正式版的登记改成了自己。
 fn entry_name(identifier: &str, debug: bool) -> &'static str {
-    if identifier == OFFICIAL_ID && !debug {
+    if is_official(identifier, debug) {
         "Learnis"
     } else {
         "Learnis Dev"

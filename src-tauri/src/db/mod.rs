@@ -7,6 +7,9 @@ use rusqlite::Connection;
 
 use crate::error::{AppError, AppResult};
 
+/// 正式版的数据库文件，放在应用数据目录
+pub const FILE: &str = "learnis.db";
+
 /// 按顺序排列的迁移脚本；第 n 个脚本执行后 `user_version` 为 n。
 /// 只能在末尾追加，已发布的脚本不可修改。
 const MIGRATIONS: &[&str] = &[

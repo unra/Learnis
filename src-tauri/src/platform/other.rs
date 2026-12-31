@@ -24,6 +24,11 @@ pub fn apply_material<R: Runtime>(_window: &WebviewWindow<R>, _material: WindowM
     false
 }
 
+/// 不弹对话框，写到标准错误
+pub fn show_error(text: &str) {
+    eprintln!("{text}");
+}
+
 /// 没有省内存的开关，藏着时照旧占着
 pub fn save_memory<R: Runtime>(_window: &WebviewWindow<R>, _on: bool) {}
 

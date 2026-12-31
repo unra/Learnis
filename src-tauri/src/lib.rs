@@ -55,8 +55,14 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
+            #[cfg(desktop)]
+            let taken_over = desktop::old_data::take_over(app.handle());
             applog::init(app.path().app_log_dir()?);
             applog::write(&format!("启动 v{}", app.package_info().version));
+            #[cfg(desktop)]
+            if let Some(note) = taken_over {
+                applog::write(note);
+            }
             let db = open_database(app.handle())?;
             app.manage(db);
             #[cfg(desktop)]
@@ -169,7 +175,7 @@ fn open_database(app: &tauri::AppHandle) -> Result<Db, Box<dyn std::error::Error
     let file = if cfg!(debug_assertions) {
         "learnis-dev.db"
     } else {
-        "learnis.db"
+        db::FILE
     };
     let db = Db::open(&dir.join(file))?;
 
