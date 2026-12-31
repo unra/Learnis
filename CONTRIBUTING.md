@@ -1,6 +1,6 @@
 # 参与开发
 
-感谢关注 Learnis！发现问题或有想法，欢迎在 [Issues](https://github.com/pinchuan54/Learnis/issues) 里提出。想直接改代码的话，建议先开一个 issue 说明要做什么，再提交 Pull Request。动代码之前请先读[代码规范](docs/code-rules.md)：改动的边界、代码放在哪、有哪些现成的接口、皮肤和优化怎么做，都写在那里。
+感谢关注 Learnis！发现问题或有想法，欢迎在 [Issues](https://github.com/unra/Learnis/issues) 里提出。想直接改代码的话，建议先开一个 issue 说明要做什么，再提交 Pull Request。动代码之前请先读[代码规范](docs/code-rules.md)：改动的边界、代码放在哪、有哪些现成的接口、皮肤和优化怎么做，都写在那里。
 
 ## 环境要求
 
@@ -121,9 +121,9 @@ src-tauri/src/       桌面端（Rust）
 <table>
   <tr>
     <td align="center">
-      <a href="https://github.com/pinchuan54">
-        <img src="https://github.com/pinchuan54.png?size=160" width="80" height="80" alt="pinchuan54" /><br />
-        <sub><b>pinchuan54</b></sub>
+      <a href="https://github.com/unra">
+        <img src="https://github.com/unra.png?size=160" width="80" height="80" alt="unra" /><br />
+        <sub><b>unra</b></sub>
       </a>
     </td>
     <td align="center">

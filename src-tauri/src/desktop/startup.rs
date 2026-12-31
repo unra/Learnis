@@ -28,7 +28,7 @@ pub const AUTOSTART_ARG: &str = "--autostart";
 const SHOW_ONCE_FILE: &str = "show-window-on-next-start";
 
 /// 正式版的应用标识，和 `tauri.conf.json` 里的一样
-const OFFICIAL_ID: &str = "io.github.pinchuan54.learnis";
+const OFFICIAL_ID: &str = "io.github.unra.learnis";
 
 /// 启动项的名字。登记的是程序路径、每次启动都会更新，
 /// 开发版和换了标识的测试版要用另一个名字，不然打开一次就把正式版的登记改成了自己。
