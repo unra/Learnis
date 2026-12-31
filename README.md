@@ -3,12 +3,12 @@
   <h1>Learnis</h1>
   <p>本地运行的学习计划与计时软件</p>
   <p>
-    <a href="https://github.com/pinchuan54/Learnis/releases/latest"><img src="https://img.shields.io/github/v/release/pinchuan54/Learnis" alt="最新版本" /></a>
+    <a href="https://github.com/unra/Learnis/releases/latest"><img src="https://img.shields.io/github/v/release/unra/Learnis" alt="最新版本" /></a>
     <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6" alt="支持 Windows 10 / 11" />
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/pinchuan54/Learnis" alt="MIT 协议" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/unra/Learnis" alt="MIT 协议" /></a>
   </p>
   <p>
-    <a href="https://github.com/pinchuan54/Learnis/releases/latest">下载</a> ·
+    <a href="https://github.com/unra/Learnis/releases/latest">下载</a> ·
     <a href="CHANGELOG.md">更新日志</a> ·
     <a href="CONTRIBUTING.md">参与开发</a>
   </p>
@@ -47,7 +47,7 @@
 
 ## 安装
 
-1. 在 [Releases](https://github.com/pinchuan54/Learnis/releases/latest) 下载最新的 `Learnis_x.y.z_x64-setup.exe`
+1. 在 [Releases](https://github.com/unra/Learnis/releases/latest) 下载最新的 `Learnis_x.y.z_x64-setup.exe`
 2. 双击安装，按当前用户安装，不需要管理员权限
 3. 安装包暂未做代码签名，首次运行时 Windows 可能提示「已保护你的电脑」，点击「更多信息 → 仍要运行」即可
 
@@ -61,13 +61,13 @@
 
 ## 数据与隐私
 
-- 所有数据保存在本机的 `%APPDATA%\io.github.pinchuan54.learnis\` 文件夹；要备份时，先在托盘菜单点「退出 Learnis」，再复制整个文件夹
+- 所有数据保存在本机的 `%APPDATA%\io.github.unra.learnis\` 文件夹；要备份时，先在托盘菜单点「退出 Learnis」，再复制整个文件夹
 - 只有点「检查更新」时才会联网访问 GitHub，不在后台自动检查，也不收集任何使用数据
 
 ## 参与开发
 
-Learnis 基于 [Tauri 2](https://tauri.app/)（Rust）+ React + TypeScript + SQLite 开发。欢迎在 [Issues](https://github.com/pinchuan54/Learnis/issues) 反馈问题和建议；开发环境、常用命令、代码结构和贡献者见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+Learnis 基于 [Tauri 2](https://tauri.app/)（Rust）+ React + TypeScript + SQLite 开发。欢迎在 [Issues](https://github.com/unra/Learnis/issues) 反馈问题和建议；开发环境、常用命令、代码结构和贡献者见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 pinchuan54
+[MIT](LICENSE) © 2026 unra

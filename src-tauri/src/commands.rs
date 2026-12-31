@@ -441,6 +441,6 @@ mod tests {
 
     #[test]
     fn project_url_points_to_github_repository() {
-        assert_eq!(PROJECT_URL, "https://github.com/pinchuan54/Learnis");
+        assert_eq!(PROJECT_URL, "https://github.com/unra/Learnis");
     }
 }

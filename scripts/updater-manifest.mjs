@@ -12,7 +12,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 /** 发布安装包的 GitHub 仓库 */
-export const REPOSITORY = 'pinchuan54/Learnis';
+export const REPOSITORY = 'unra/Learnis';
 
 /** 安装包文件名，与 Tauri 的 NSIS 产物一致 */
 export function installerName(version) {

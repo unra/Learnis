@@ -99,7 +99,7 @@ describe('buildManifest', () => {
       platforms: {
         'windows-x86_64': {
           signature,
-          url: 'https://github.com/pinchuan54/Learnis/releases/download/v0.1.2/Learnis_0.1.2_x64-setup.exe',
+          url: 'https://github.com/unra/Learnis/releases/download/v0.1.2/Learnis_0.1.2_x64-setup.exe',
         },
       },
     });

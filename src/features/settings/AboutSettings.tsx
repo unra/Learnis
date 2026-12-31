@@ -63,7 +63,7 @@ export function AboutSettings() {
         />
       )}
       <SettingRow title="贡献者">
-        <span className={styles.value}>pinchuan54</span>
+        <span className={styles.value}>unra</span>
       </SettingRow>
     </ul>
   );
