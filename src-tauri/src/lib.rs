@@ -63,7 +63,8 @@ pub fn run() {
             if let Some(note) = taken_over {
                 applog::write(note);
             }
-            let db = open_database(app.handle())?;
+            let db = open_database(app.handle())
+                .inspect_err(|err| platform::show_error(&format!("Learnis 打不开数据：{err}")))?;
             app.manage(db);
             #[cfg(desktop)]
             desktop::setup(app.handle())?;
@@ -80,6 +81,14 @@ pub fn run() {
             commands::update_plan,
             commands::set_plan_archived,
             commands::delete_plan,
+            commands::preview_stage,
+            commands::save_stage,
+            commands::preview_finish,
+            commands::finish_stage,
+            commands::reopen_stage,
+            commands::delete_stage,
+            commands::get_timeline,
+            commands::divide_stages,
             commands::get_month,
             commands::get_day,
             commands::get_timer_status,

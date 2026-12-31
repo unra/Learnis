@@ -43,11 +43,19 @@ async function main() {
 
   let [changed, failed] = [0, 0];
   const check = async (edge, comparer, scene) => {
-    const shots = await Promise.all(origins.map((origin) => shoot(edge, script, origin, scene)));
+    const file = join(DIFF, `${scene.name}.png`);
+    const [before, after] = origins.map((origin) => shoot(edge, script, origin, scene));
+    // 新加的页面，旧的那份里没有：只存新的那张
+    const old = before.catch((error) => ({ missing: error.message }));
+    const shots = await Promise.all([old, after]);
+    if (shots[0].missing) {
+      changed++;
+      await writeFile(file, shots[1], 'base64');
+      return `旧的打不开（${shots[0].missing.split('\n')[0]}），只截了新的：${file}`;
+    }
     const images = shots.map((shot) => JSON.stringify(shot));
     const { count, max, image } =
       shots[0] === shots[1] ? { count: 0 } : await comparer.run(`(${comparePixels})(${images})`);
-    const file = join(DIFF, `${scene.name}.png`);
     if (!count) {
       await rm(file, { force: true }); // 以前留下的差异图过时了
       return '一致';

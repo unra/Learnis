@@ -9,15 +9,17 @@ import type { OptionValue, Reading } from '../skin/format';
 export type PlanColor =
   'blue' | 'purple' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'gray';
 
+/** 总时长和期限只用来看长期进度，可以不设；每天学多少由进行中的阶段决定 */
 export interface Plan {
   id: number;
   name: string;
-  /** 想达到的水平 / 目标说明 */
+  /** 长期想达到的水平 / 目标说明 */
   goal: string;
   color: PlanColor;
-  totalMinutes: number;
+  totalMinutes: number | null;
+  /** 第一个阶段从哪天开始 */
   startDate: string;
-  endDate: string;
+  endDate: string | null;
   /** 学习日位掩码：bit0 = 周一 … bit6 = 周日 */
   studyWeekdays: number;
   archived: boolean;
@@ -29,20 +31,98 @@ export interface PlanInput {
   name: string;
   goal: string;
   color: PlanColor;
-  totalMinutes: number;
-  startDate: string;
-  endDate: string;
+  totalMinutes: number | null;
+  endDate: string | null;
   studyWeekdays: number;
+  /** 新建时是第一个阶段；编辑只有一个阶段的计划时跟着一起改 */
+  stage?: StageInput;
+}
+
+/** 阶段的一头：哪一天，以及那天的哪一刻。at 为 null 时整天都算；当天换阶段时才有时刻 */
+export interface StageEdge {
+  date: string;
+  at: number | null;
+}
+
+export interface Stage {
+  id: number;
+  planId: number;
+  name: string;
+  goal: string;
+  estimateMinutes: number | null;
+  /** 延长过的，这里留着最初的预估 */
+  firstEstimateMinutes: number | null;
+  dueDate: string | null;
+  /** 从什么时候开始；null 是还没开始 */
+  start: StageEdge | null;
+  /** 做到什么时候；null 是还没做完 */
+  end: StageEdge | null;
+}
+
+export interface StageInput {
+  /** 留空时叫「第 N 阶段」 */
+  name: string;
+  goal: string;
+  estimateMinutes: number | null;
+  dueDate: string | null;
+  /** null 表示先排着；已经开始的不改开始的时间 */
+  start: StageEdge | null;
+  /** 延长：在已经学了的上面还想学多少分钟。给了就不看 estimateMinutes */
+  extendMinutes?: number;
+}
+
+export interface StageSummary extends Stage {
+  studiedSeconds: number;
+}
+
+/** 完成一个阶段之前先看一眼：算到选的时候为止 */
+export interface FinishPreview {
+  studiedSeconds: number;
+  /** 那之后又学了多久，会算进下一个阶段 */
+  afterSeconds: number;
+  /** 前后多少天 */
+  days: number;
+}
+
+/** 调整过去的划分时的一段：到下一段开始为止 */
+export interface StagePiece {
+  /** null 是新分出来的 */
+  id: number | null;
+  name: string;
+  start: StageEdge;
+}
+
+/** 计划从开始到今天，每天学了多久、归哪个阶段 */
+export interface Timeline {
+  /** 开始了的阶段，按时间先后 */
+  stages: StageSummary[];
+  days: TimelineDay[];
+  /** 停得最久的那次之后，再开始学的那天：新的分界先放在这里 */
+  longestBreak: string | null;
+}
+
+export interface TimelineDay {
+  date: string;
+  /** 那天排的目标 */
+  targetMinutes: number;
+  /** 各阶段学了多久，先学的在前。stage 是 Timeline.stages 里的第几个，null 是不在任何阶段里 */
+  parts: { stage: number | null; seconds: number }[];
+  /** 可以从哪些时刻切开：前面学过的那几条记录的开头 */
+  cuts: number[];
 }
 
 export interface PlanSummary extends Plan {
   /** 累计学习时长（含超额和正在进行的计时） */
   studiedSeconds: number;
-  studyDayCount: number;
+  /** 开始了的按时间先后，没开始的排在后面 */
+  stages: StageSummary[];
+  /** 接下来每天排了多少分钟；没有目标时为 0 */
+  dailyMinutes: number;
   /** 最近 14 天（到今天为止，从早到晚）每天的学习秒数 */
   recentSeconds: number[];
 }
 
+/** 保存前的分配预览：今天及以后有几天有目标、每天多少 */
 export interface AllocationPreview {
   studyDayCount: number;
   minDailyMinutes: number;
@@ -157,10 +237,10 @@ export interface DayPlanEntry {
 }
 
 /**
- * 月历中一天的状态（由后端计算）：休息 / 未开始 / 进行中 / 达标 / 多学 / 没学够。
- * 多学按月历显示的小时数判定：已学显示得比目标大，或没有目标却学了。
+ * 月历中一天的状态（由后端计算）：休息 / 未开始 / 进行中 / 达标 / 多学 / 没有目标但学了 / 没学够。
+ * 多学按月历显示的小时数判定：已学显示得比目标大。
  */
-export type DayStatus = 'rest' | 'future' | 'progress' | 'done' | 'overtime' | 'missed';
+export type DayStatus = 'rest' | 'future' | 'progress' | 'done' | 'overtime' | 'studied' | 'missed';
 
 export interface DayCell {
   date: string;

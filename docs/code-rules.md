@@ -128,24 +128,28 @@
 
 **前端：数据**
 
-| 要做什么                                   | 用哪个                                                                                                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 读数据                                     | `src/api/hooks.ts` 的查询钩子：`useClock`（今天是哪天）、`useSettings`、`usePlans`、`useMonth`、`useDay`、`useTimerStatus`、`usePending` 等                   |
-| 改数据                                     | 同一个文件的修改钩子：`useUpdateSettings`、`useCreatePlan`、`useAddSession`、`useAdjustDay`、`useCreateTodo` 等。都走 `useDataMutation`，改完各个窗口自动刷新 |
-| 直接调一个后端命令（开窗口这类不用缓存的） | `src/api/client.ts` 的 `api`，全部命令都在这里。出错统一是 `ApiError`，`message` 是可以直接显示的中文                                                         |
-| 后台有变化时刷新                           | 已经接好了；有新的事件，加进 `src/api/useBackendSync.ts` 的 `REFRESH_EVENTS`                                                                                  |
-| 主窗口关到托盘再打开还要在的状态           | `src/lib/kept.ts` 的 `useKept`                                                                                                                                |
+| 要做什么                                   | 用哪个                                                                                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 读数据                                     | `src/api/hooks.ts` 的查询钩子：`useClock`（今天是哪天）、`useSettings`、`usePlans`、`useTimeline`（一个计划每天学了多久、归哪个阶段）、`useMonth`、`useDay`、`useTimerStatus`、`usePending` 等 |
+| 填表时先看一眼结果                         | 同一个文件的 `usePlanPreview`、`useStagePreview`、`useFinishPreview`，保存后的整体刷新不碰它们                                                                                                 |
+| 改数据                                     | 同一个文件的修改钩子：`useUpdateSettings`、`useCreatePlan`、`useAddSession`、`useAdjustDay`、`useCreateTodo` 等。都走 `useDataMutation`，改完各个窗口自动刷新                                  |
+| 直接调一个后端命令（开窗口这类不用缓存的） | `src/api/client.ts` 的 `api`，全部命令都在这里。出错统一是 `ApiError`，`message` 是可以直接显示的中文                                                                                          |
+| 后台有变化时刷新                           | 已经接好了；有新的事件，加进 `src/api/useBackendSync.ts` 的 `REFRESH_EVENTS`                                                                                                                   |
+| 主窗口关到托盘再打开还要在的状态           | `src/lib/kept.ts` 的 `useKept`                                                                                                                                                                 |
 
 **前端：计算和界面**
 
 | 要做什么                                     | 用哪个                                                                                                                     |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 日期加减、差几天、怎么称呼，时刻和日期互换   | `src/lib/dates.ts`：`addDays`、`diffDays`、`dayName`、`formatTimeOfDay`、`zonedTimeToMs` 等                                |
+| 日期加减、差几天、怎么称呼，时刻和日期互换   | `src/lib/dates.ts`：`addDays`、`diffDays`、`dayName`、`formatDateRange`、`formatTimeOfDay`、`zonedTimeToMs` 等             |
+| 计划进行到哪个阶段、完成几成、还剩几天       | `src/lib/stages.ts`：`currentOf`、`onlyStageOf`（没分过阶段的）、`progressOf`、`daysLeft`、`edgeText` 等                   |
 | 时长、百分比写成字                           | `src/lib/format.ts`：`formatClock`、`formatMinutes`、`formatSeconds`（到分）、`formatDuration`（到秒）、`formatPercent` 等 |
 | 表上这一刻显示什么                           | `src/lib/readout.ts` 的 `readout`；交给皮肤的整份读数用 `src/lib/reading.ts` 的 `readingOf`                                |
 | 每秒跳一次                                   | `src/hooks/useNow.ts` 的 `useNow`，窗口看不见时自己停                                                                      |
 | 按钮、开关、分段选择、选日期、输时长、进度环 | `src/components/ui/`：`Button`、`Switch`、`SegmentedControl`、`DatePicker`、`DurationInput`、`ProgressRing`                |
 | 弹出面板、提示条                             | `Sheet`（焦点、Esc 都管好了）、`useToast`                                                                                  |
+| 面板里的表单，可以不设的一项                 | `SheetForm`（底部吸着说明、取消、保存）、`OptionalField`                                                                   |
+| 完成、延长、编辑、开始一个阶段               | `src/features/stages/StageSheets.tsx`，给它一个 `StageTask` 就行，几个页面共用                                             |
 | 表单的一行、设置页的一行                     | `Field`；`src/features/settings/parts.tsx` 的 `Section`、`SettingRow`、`RangeField`                                        |
 | 图标                                         | `src/components/icons.tsx`                                                                                                 |
 | 颜色、字号、间距、圆角、动效                 | `src/styles/tokens.css`、`src/styles/palette.css` 的变量                                                                   |
@@ -153,18 +157,19 @@
 
 **后端**
 
-| 要做什么                       | 用哪个                                                                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 现在几点、什么时区、今天是哪天 | `Ctx::load`（`domain/mod.rs`）                                                                                                                         |
-| 读写数据库                     | `Db::with`（`db/mod.rs`）                                                                                                                              |
-| 日界线、跨天切分、时区换算     | `time.rs`：`day_range_ms`、`split_by_day`、`date_of` 等                                                                                                |
-| 存一份不算用户设置的状态       | `settings::load`、`settings::save`，各用自己的键                                                                                                       |
-| 开始 / 暂停计时                | `desktop::toggle_timer`；计时在界面外变了，用 `desktop::emit_timer_changed` 通知各处                                                                   |
-| 发系统通知                     | `desktop::notify`；要用户选一个的用 `desktop/mod.rs` 的 `alert`，主窗口在前台时不发                                                                    |
-| 每秒看一眼的事                 | `desktop/watcher.rs` 的循环里加一步，不另开线程                                                                                                        |
-| 开关主窗口、悬浮窗             | `desktop::main_window` 的 `show`、`show_page`、`leave`，可能要打开时先建好用 `warm`；`float` 的 `open`、`close`、`toggle`                              |
-| 系统能力                       | `platform::last_input_at`、`locked`、`displays`、`apply_material`、`notify_with_actions`、`popup_menu`、`FloatWindow` 等，全部的看 `platform/other.rs` |
-| 报错、记日志                   | `error.rs` 的 `AppError`；`applog.rs` 的 `write`                                                                                                       |
+| 要做什么                           | 用哪个                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 现在几点、什么时区、今天是哪天     | `Ctx::load`（`domain/mod.rs`）                                                                                                                         |
+| 读写数据库                         | `Db::with`（`db/mod.rs`）                                                                                                                              |
+| 阶段从什么时候到什么时候、学了多久 | `domain/stages.rs`：`current`、`started`、`start_ms`、`end_ms`、`History`；每天各归哪个阶段用 `domain/timeline.rs` 的 `get`                            |
+| 日界线、跨天切分、时区换算         | `time.rs`：`day_range_ms`、`split_by_day`、`date_of` 等                                                                                                |
+| 存一份不算用户设置的状态           | `settings::load`、`settings::save`，各用自己的键                                                                                                       |
+| 开始 / 暂停计时                    | `desktop::toggle_timer`；计时在界面外变了，用 `desktop::emit_timer_changed` 通知各处                                                                   |
+| 发系统通知                         | `desktop::notify`；要用户选一个的用 `desktop/mod.rs` 的 `alert`，主窗口在前台时不发                                                                    |
+| 每秒看一眼的事                     | `desktop/watcher.rs` 的循环里加一步，不另开线程                                                                                                        |
+| 开关主窗口、悬浮窗                 | `desktop::main_window` 的 `show`、`show_page`、`leave`，可能要打开时先建好用 `warm`；`float` 的 `open`、`close`、`toggle`                              |
+| 系统能力                           | `platform::last_input_at`、`locked`、`displays`、`apply_material`、`notify_with_actions`、`popup_menu`、`FloatWindow` 等，全部的看 `platform/other.rs` |
+| 报错、记日志                       | `error.rs` 的 `AppError`；`applog.rs` 的 `write`                                                                                                       |
 
 **计时器**
 
@@ -193,7 +198,7 @@
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 加一项设置               | `domain/settings.rs`（字段、默认值、范围）→ `src/api/types.ts` → `src/features/settings/` 里对应的分类 → `scripts/ui-check/backend.ts` 的假数据 |
 | 加一个后端命令           | `domain/` 写函数和测试 → `commands.rs` 转发 → `lib.rs` 的 `generate_handler!` 登记 → `src/api/client.ts` → `src/api/hooks.ts`                   |
-| 加一张表、一列           | `db/migrations/` 新增一个脚本 → `db/mod.rs` 的 `MIGRATIONS` 末尾加一行                                                                          |
+| 加一张表、一列           | `db/migrations/` 新增一个脚本 → `db/mod.rs` 的 `MIGRATIONS` 末尾加一行（升级前自动备份已经接好）                                                |
 | 加一种系统能力           | `platform/win/` 写实现并在 `win/mod.rs` 导出 → `platform/other.rs` 给最简单的替代 → 调用的地方处理「没有这个能力」                              |
 | 加一个页面               | `src/pages/` → `src/App.tsx` 的路由 → `src/layouts/GlobalNav.tsx`                                                                               |
 | 加一个皮肤               | `skins/` 放一个 JSON，别的都不用动                                                                                                              |
@@ -333,6 +338,12 @@
 - **计时只记开始和结束的时刻、按住了多久，外加心跳。** 关窗口、崩溃、重启都不会丢，关机、睡眠留下的断档也看得出来。拖着调的时间另记一笔修正，不改开始和结束。
   - 按住了多久：拖着调时间时手按着的那几秒不算学习，记在同一条记录上，统计时扣掉。以前没地方记，只能按住就停、松手再开始，一次计时断成很多条「0 分钟」（[#126](https://github.com/unra/Learnis/issues/126)）。
   - 放弃的：折进修正，修正就不再是用户拖了多少；挪开始时间，记录就不真实了。
+- **计划只管累计，每天学多少由进行中的阶段决定。** 学一项技能没有尽头，能定下时长和期限的是手上这个作品，所以每个计划至少有一个阶段，一次只进行一个（[#143](https://github.com/unra/Learnis/issues/143)）。计时器、悬浮窗、快捷键只认计划，不用选阶段。只有一个阶段的计划，界面上不提「阶段」。
+  - 放弃的：阶段套阶段、几个阶段并行（那是两个计划）；到期自动结束，做没做完只有自己知道。
+- **学习记录不写属于哪个阶段，只看落在哪段时间里。** 阶段存开始和结束的日期，当天换阶段时再加上那一刻；跨过分界的记录统计时切开。这样过去的划分随时能改，记录一条不动。
+  - 放弃的：每条记录存一个阶段编号。改一次划分要改一批记录，跨过分界的还得拆成两条。
+  - 什么时候再考虑：真的要两个阶段同时进行时。
+- **升级数据库前先备份一份。** 表结构改了就退不回旧版，迁移出错也没有别的补救。备份放在数据库旁边，叫 `learnis-backup-<旧的结构版本>.db`；备份不成就不升级。只在表结构变了时才有，不自动删。
 - **设置整份存成一个 JSON。** 加一项设置不用动数据库。代价是改名、改取值时要认得旧的（见「硬边界」）。
 - **改完数据，所有查询重新读一遍，不逐个推算哪些受影响。** 数据在本机、量也小，这样最不容易漏。
   - 什么时候再考虑：记录多到每改一次都感觉得到卡。

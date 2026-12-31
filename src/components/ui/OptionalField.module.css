@@ -1,0 +1,21 @@
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 和输入框一样高，开关时面板不跳 */
+.off {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  font-size: var(--text-footnote);
+  color: var(--color-text-tertiary);
+}

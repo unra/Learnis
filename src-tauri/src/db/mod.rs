@@ -17,6 +17,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0002_corrections.sql"),
     include_str!("migrations/0003_session_heartbeat.sql"),
     include_str!("migrations/0004_session_held.sql"),
+    include_str!("migrations/0005_stages.sql"),
 ];
 
 /// 应用唯一的数据库连接。命令之间通过互斥锁串行访问。
@@ -26,6 +27,7 @@ impl Db {
     pub fn open(path: &Path) -> AppResult<Self> {
         let mut conn = Connection::open(path)?;
         configure(&conn)?;
+        back_up(&conn, path)?;
         migrate(&mut conn)?;
         Ok(Self(Mutex::new(conn)))
     }
@@ -62,9 +64,37 @@ pub fn open_test_connection() -> Connection {
     conn
 }
 
+/// 升级表结构之前，把数据库另存一份到旁边（`learnis-backup-4.db`，4 是升级前的表结构版本）。
+/// 升级以后旧版程序打不开，要退回去只能靠它，所以存不下来就不升级。
+fn back_up(conn: &Connection, path: &Path) -> AppResult<()> {
+    let version = version(conn)?;
+    if !(1..MIGRATIONS.len() as i64).contains(&version) {
+        return Ok(());
+    }
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let backup = path.with_file_name(format!("{name}-backup-{version}.db"));
+    let saved = (|| -> Result<(), Box<dyn std::error::Error>> {
+        // 上次升级到一半没成的话会留下同名的，数据以现在的为准
+        if backup.exists() {
+            std::fs::remove_file(&backup)?;
+        }
+        conn.execute("VACUUM INTO ?1", [backup.to_string_lossy()])?;
+        Ok(())
+    })();
+    saved.map_err(|err| {
+        AppError::Internal(format!(
+            "升级前没能备份数据，先不升级，原来的数据没有动。请检查磁盘空间后重新打开（{err}）"
+        ))
+    })
+}
+
+fn version(conn: &Connection) -> AppResult<i64> {
+    Ok(conn.pragma_query_value(None, "user_version", |row| row.get(0))?)
+}
+
 /// 依次执行尚未执行的迁移脚本，每个脚本一个事务
 pub fn migrate(conn: &mut Connection) -> AppResult<()> {
-    let current: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    let current = version(conn)?;
     let latest = MIGRATIONS.len() as i64;
     if current > latest {
         return Err(AppError::Internal(format!(
@@ -90,10 +120,7 @@ mod tests {
         let mut conn = Connection::open_in_memory().unwrap();
         migrate(&mut conn).unwrap();
         migrate(&mut conn).unwrap();
-        let version: i64 = conn
-            .pragma_query_value(None, "user_version", |row| row.get(0))
-            .unwrap();
-        assert_eq!(version, MIGRATIONS.len() as i64);
+        assert_eq!(version(&conn).unwrap(), MIGRATIONS.len() as i64);
     }
 
     #[test]
@@ -120,6 +147,69 @@ mod tests {
             )
             .unwrap();
         assert_eq!(row, (10, 20, 0));
+    }
+
+    /// 分阶段之前的计划整个变成第一个阶段，学习记录和每日目标一条不少
+    #[test]
+    fn old_plans_become_their_first_stage() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        for sql in &MIGRATIONS[..4] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 4).unwrap();
+        conn.execute_batch(
+            "INSERT INTO plans (name, goal, total_minutes, start_date, end_date, study_weekdays, created_at, updated_at)
+             VALUES ('AE', '做完短片', 600, '2026-01-01', '2026-01-31', 127, 0, 0);
+             INSERT INTO plan_days (plan_id, date, base_minutes) VALUES (1, '2026-01-01', 20);
+             INSERT INTO sessions (plan_id, start_at, end_at, source, created_at, updated_at)
+             VALUES (1, 10, 20, 'timer', 0, 0);",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let count = |sql: &str| conn.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap();
+        assert_eq!(count("SELECT COUNT(*) FROM sessions"), 1);
+        assert_eq!(count("SELECT COUNT(*) FROM plan_days"), 1);
+        assert_eq!(
+            count(
+                "SELECT COUNT(*) FROM stages WHERE plan_id = 1 AND goal = '做完短片'
+                 AND estimate_minutes = 600 AND start_date = '2026-01-01' AND due_date = '2026-01-31'
+                 AND start_at IS NULL AND end_date IS NULL"
+            ),
+            1
+        );
+        assert_eq!(
+            count(
+                "SELECT COUNT(*) FROM plans WHERE goal = '' AND total_minutes IS NULL AND end_date IS NULL"
+            ),
+            1
+        );
+    }
+
+    /// 升级前另存一份旧的，打开它还是旧的表结构；新建的库和已经升级过的不用存
+    #[test]
+    fn upgrading_leaves_a_backup() {
+        let dir = std::env::temp_dir().join(format!("learnis-backup-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (path, backup) = (dir.join("test.db"), dir.join("test-backup-4.db"));
+        {
+            let conn = Connection::open(&path).unwrap();
+            for sql in &MIGRATIONS[..4] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 4).unwrap();
+        }
+        std::fs::write(&backup, "上次留下的").unwrap();
+        Db::open(&path).unwrap();
+        assert_eq!(version(&Connection::open(&backup).unwrap()).unwrap(), 4);
+
+        std::fs::remove_file(&backup).unwrap();
+        Db::open(&path).unwrap();
+        assert!(!backup.exists());
+        for file in [&path, &dir.join("test.db-wal"), &dir.join("test.db-shm")] {
+            let _ = std::fs::remove_file(file);
+        }
+        let _ = std::fs::remove_dir(&dir);
     }
 
     #[test]

@@ -42,8 +42,13 @@ const SETTINGS: Api.Settings = {
   windowOpacity: 0,
 };
 
-/** daily：每个学习日的目标（分钟）；done：完成了几成 */
-type Plan = Api.PlanSummary & { daily: number };
+/** daily：每个学习日的目标（分钟）；done：完成了几成。v0.4.6 及以前的计划没有阶段，时长、期限、学习日数都必填 */
+type Plan = Omit<Api.PlanSummary, 'stages'> & {
+  daily: number;
+  totalMinutes: number;
+  endDate: string;
+  studyDayCount: number;
+};
 type PlanRow = Pick<Plan, 'id' | 'name' | 'color' | 'goal' | 'daily'> & { done: number };
 const plan = ({ done, ...row }: PlanRow, more: Partial<Plan> = {}): Plan => ({
   startDate: '2026-10-01',
@@ -54,6 +59,7 @@ const plan = ({ done, ...row }: PlanRow, more: Partial<Plan> = {}): Plan => ({
   createdAt: 0,
   updatedAt: 0,
   recentSeconds: [],
+  dailyMinutes: row.daily,
   totalMinutes: row.daily * 273,
   studiedSeconds: row.daily * 273 * 60 * done,
   ...row,
@@ -75,6 +81,41 @@ const PLANS = [
   plan({ id: 4, name: '素描', color: 'purple', goal: '画静物', daily: 90, done: 0.48 }, WEEKEND),
   plan({ id: 5, name: '摄影后期', color: 'gray', goal: '', daily: 0, done: 0 }, { archived: true }),
 ];
+/** 没分过阶段的计划，整个是一个阶段 */
+const wholeStage = (item: Plan): Api.StageSummary => ({
+  id: item.id * 10,
+  planId: item.id,
+  name: '第 1 阶段',
+  goal: item.goal,
+  estimateMinutes: item.totalMinutes || null,
+  firstEstimateMinutes: null,
+  dueDate: item.endDate,
+  start: { date: item.startDate, at: null },
+  end: null,
+  studiedSeconds: item.studiedSeconds,
+});
+/** 第一个计划分成几个阶段：第二个是 12 月 8 日下午两点做完的，当天接着开始第三个 */
+const SWITCH = { date: '2026-12-08', at: Date.UTC(2026, 11, 8, 6) };
+type StageRow = Pick<Api.Stage, 'name' | 'estimateMinutes' | 'dueDate' | 'start' | 'end'>;
+const STAGES: StageRow[] = [
+  {
+    name: '片头动画',
+    estimateMinutes: 2400,
+    dueDate: '2026-10-31',
+    start: { date: '2026-10-01', at: null },
+    end: { date: '2026-11-02', at: null },
+  },
+  {
+    name: '第二个短片',
+    estimateMinutes: 3600,
+    dueDate: '2026-12-10',
+    start: { date: '2026-11-03', at: null },
+    end: SWITCH,
+  },
+  { name: 'MAD', estimateMinutes: 4200, dueDate: '2027-01-10', start: SWITCH, end: null },
+  { name: '第三个短片', estimateMinutes: 3000, dueDate: null, start: null, end: null },
+];
+
 /** 第一个计划今天的目标（分钟）；它今天已经学了 1 小时 52 分 */
 const TARGETS = { running: 150, paused: 150, over: 90, noTarget: 0 };
 /** 过去各天学了目标的几成，循环取，有多有少 */
@@ -210,14 +251,55 @@ export function createBackend(scene: Scene): Record<string, (args: never) => unk
     void emit('float-view', { ...view, options, at: Date.now() });
   };
 
+  // ---------- 阶段 ----------
+  /** 第一个计划的时间线；不在哪个阶段里的不归到任何一个 */
+  const timelineOf = (item: Plan, stages: Api.StageSummary[]): Api.Timeline => {
+    const started = stages.filter((stage) => stage.start);
+    const length = (Date.parse(TODAY) - Date.parse(item.startDate)) / DAY + 1;
+    const days = Array.from({ length }, (_, i) => {
+      const date = dateKey(Date.parse(item.startDate) + i * DAY);
+      const { targetMinutes, studiedSeconds } = entryOn(item, date);
+      const inside = started.flatMap(({ start, end }, index) =>
+        start!.date <= date && (!end || date <= end.date) ? [index] : [],
+      );
+      const parts = (inside.length ? inside : [null]).map((stage) => {
+        return { stage, seconds: studiedSeconds / Math.max(inside.length, 1) };
+      });
+      const cuts = date === TODAY ? [ago(65.6)] : [];
+      return { date, targetMinutes, parts: studiedSeconds > 0 ? parts : [], cuts };
+    });
+    return { stages: started, days, longestBreak: '2026-11-19' };
+  };
+  const stagesOf = (item: Plan): Api.StageSummary[] => {
+    const whole = wholeStage(item);
+    if (item.id !== 1 || !scene.stages) return [whole];
+    if (scene.stages === 'expired') return [{ ...whole, dueDate: '2026-12-18' }];
+    const rows = STAGES.filter(
+      ({ start, end }) => scene.stages === 'several' || !start || end !== null,
+    );
+    const stages = rows.map((row, index) => ({ ...whole, ...row, id: index + 1, goal: '' }));
+    const { days } = timelineOf(item, stages);
+    return stages.map((stage, index) => {
+      const mine = days.flatMap(({ parts }) => parts.filter((part) => part.stage === index));
+      return { ...stage, studiedSeconds: sum(mine, (part) => part.seconds) };
+    });
+  };
+
   const recent = Array.from({ length: 14 }, (_, i) => dateKey(EPOCH - (13 - i) * DAY));
   const summaries: Api.PlanSummary[] = plans.map((item) => ({
     ...item,
+    stages: stagesOf(item),
+    dailyMinutes: scene.stages === 'expired' && item.id === 1 ? 0 : item.dailyMinutes,
     recentSeconds: recent.map((date) => entryOn(item, date).studiedSeconds),
   }));
   const screen = { position: { x: 0, y: 0 }, size: { width: 3840, height: 2160 } };
   const monitor = { name: '', scaleFactor: window.devicePixelRatio, ...screen, workArea: screen };
   const nothing = () => null;
+  const preview = (): Api.AllocationPreview => ({
+    studyDayCount: 30,
+    minDailyMinutes: 200,
+    maxDailyMinutes: 200,
+  });
 
   return {
     get_clock: (): Api.Clock => ({ nowMs: Date.now(), today: TODAY, timezone: 'Asia/Shanghai' }),
@@ -231,11 +313,17 @@ export function createBackend(scene: Scene): Record<string, (args: never) => unk
     list_timezones: () => ['Asia/Shanghai', 'Asia/Tokyo', 'Europe/London'],
     list_plans: ({ includeArchived }: { includeArchived: boolean }) =>
       summaries.filter((item) => includeArchived || !item.archived),
-    preview_plan: (): Api.AllocationPreview => ({
-      studyDayCount: 30,
-      minDailyMinutes: 200,
-      maxDailyMinutes: 200,
+    preview_plan: preview,
+    preview_stage: preview,
+    preview_finish: (): Api.FinishPreview => ({
+      studiedSeconds: 189 * 3600,
+      afterSeconds: 2 * 3600,
+      days: 79,
     }),
+    get_timeline: ({ planId }: { planId: number }) => {
+      const item = plans[planId - 1];
+      return timelineOf(item, stagesOf(item));
+    },
     get_month: ({ year, month }: { year: number; month: number }) => monthOf(year, month),
     get_day: ({ date }: { date: string }): Api.DayDetail => ({
       date,

@@ -71,20 +71,21 @@ export function MonthGrid({ overview, plans, onSelect }: MonthGridProps) {
               <>
                 <span className={styles.bar}>
                   {cell.plans
-                    .filter((entry) => entry.targetMinutes > 0)
+                    .filter((entry) => entry.targetMinutes + entry.studiedSeconds > 0)
                     .map((entry) => (
                       <i
                         key={entry.planId}
                         style={
                           {
-                            '--f': entry.targetMinutes,
+                            // 没有目标却学了：按学了多久占一段，整段实心
+                            '--f': entry.targetMinutes || entry.studiedSeconds / 60,
                             '--c': colorOf(entry.planId),
                           } as CSSProperties
                         }
                       >
                         <b
                           style={{
-                            width: `${Math.min(entry.studiedSeconds / (entry.targetMinutes * 60), 1) * 100}%`,
+                            width: `${entry.targetMinutes > 0 ? Math.min(entry.studiedSeconds / (entry.targetMinutes * 60), 1) * 100 : 100}%`,
                           }}
                         />
                       </i>
@@ -93,7 +94,7 @@ export function MonthGrid({ overview, plans, onSelect }: MonthGridProps) {
                 <span className={styles.amount}>
                   {cell.targetMinutes > 0
                     ? `${formatHours(cell.studiedSeconds / 60)}/${formatHours(cell.targetMinutes)}h`
-                    : `+${formatHours(cell.studiedSeconds / 60)}h`}
+                    : `${formatHours(cell.studiedSeconds / 60)}h`}
                 </span>
               </>
             )}

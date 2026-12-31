@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useClock, useMonth, usePlans, useSettings } from '../api/hooks';
 import type { MonthOverview, PlanSummary } from '../api/types';
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/icons';
@@ -8,13 +8,8 @@ import { ProgressRing } from '../components/ui/ProgressRing';
 import { PendingPanel } from '../features/adjust/PendingPanel';
 import { MonthGrid } from '../features/calendar/MonthGrid';
 import { PlanSheet } from '../features/plans/PlanSheet';
-import {
-  diffDays,
-  formatMonthTitle,
-  formatShortDate,
-  parseDateKey,
-  shiftMonth,
-} from '../lib/dates';
+import { StageSheets, type StageTask } from '../features/stages/StageSheets';
+import { formatDateRange, formatMonthTitle, parseDateKey, shiftMonth } from '../lib/dates';
 import {
   formatHourMinute,
   formatHours,
@@ -24,6 +19,8 @@ import {
 } from '../lib/format';
 import { useKept } from '../lib/kept';
 import { planColorVar } from '../lib/planColors';
+import { currentOf, daysLeft, hoursText, onlyStageOf, progressOf } from '../lib/stages';
+import { describeWeekdays } from '../lib/weekdays';
 import blocks from '../styles/blocks.module.css';
 import page from '../styles/page.module.css';
 import styles from './CalendarPage.module.css';
@@ -63,8 +60,8 @@ export function CalendarPage() {
           </h1>
           {totals && totals.target + totals.studied > 0 && (
             <p className={page.subtitle}>
-              本月已学 {formatHours(totals.studied / 60)} 小时，目标 {formatHours(totals.target)}{' '}
-              小时
+              本月已学 {formatHours(totals.studied / 60)} 小时
+              {totals.target > 0 && `，目标 ${formatHours(totals.target)} 小时`}
             </p>
           )}
         </div>
@@ -225,43 +222,63 @@ function PlanFocus({
   label: string;
   today: string;
 }) {
-  const color = planColorVar(plan.color);
-  const daysLeft = diffDays(today, plan.endDate);
+  const [task, setTask] = useState<StageTask | null>(null);
+  const single = onlyStageOf(plan);
+  const current = currentOf(plan.stages);
+  const progress = progressOf(plan);
+  const left = daysLeft(current, today);
+  const expired = !plan.archived && left !== null && left < 0;
+  const subtitle = single ? single.goal : (current?.name ?? '没有进行中的阶段');
+  const open = (kind: StageTask['kind']) =>
+    setTask({ kind, planId: plan.id, stageId: current?.id });
   return (
-    <div className={styles.focus} style={{ '--c': color } as CSSProperties}>
+    <div className={styles.focus} style={{ '--c': planColorVar(plan.color) } as CSSProperties}>
       <h3 className={styles.focusName}>
         <span className={styles.legendDot} />
-        {plan.name}
+        <Link to={`/plans/${plan.id}`} className={styles.planLink}>
+          {plan.name}
+        </Link>
       </h3>
-      {plan.goal && <p className={styles.focusGoal}>{plan.goal}</p>}
+      {subtitle && <p className={styles.focusGoal}>{subtitle}</p>}
       {targetMinutes > 0 && (
         <Meter
           label={`${label}目标 ${formatHours(targetMinutes)} 小时`}
           ratio={studiedSeconds / (targetMinutes * 60)}
         />
       )}
-      <Meter
-        label={`总共 ${formatHours(plan.studiedSeconds / 60)} / ${formatHours(plan.totalMinutes)} 小时`}
-        ratio={plan.studiedSeconds / (plan.totalMinutes * 60)}
-      />
+      {current?.estimateMinutes && progress !== null && (
+        <Meter
+          label={`${single ? '总共' : '这个阶段'} ${formatHours(current.studiedSeconds / 60)} / ${formatHours(current.estimateMinutes)} 小时`}
+          ratio={progress}
+        />
+      )}
       <dl className={styles.focusStats}>
         <div>
           <dt>每天约</dt>
-          <dd>
-            {formatMinutes(plan.studyDayCount > 0 ? plan.totalMinutes / plan.studyDayCount : 0)}
-          </dd>
+          <dd>{plan.dailyMinutes > 0 ? formatMinutes(plan.dailyMinutes) : '没有目标'}</dd>
         </div>
         <div>
-          <dt>{daysLeft >= 0 ? '还剩' : '已结束'}</dt>
-          <dd>{Math.abs(daysLeft)} 天</dd>
+          <dt>{single ? '学习日' : '累计'}</dt>
+          <dd>{single ? describeWeekdays(plan.studyWeekdays) : hoursText(plan.studiedSeconds)}</dd>
         </div>
-        <div className={styles.focusWide}>
-          <dt>期限</dt>
-          <dd>
-            {formatShortDate(plan.startDate, today)} – {formatShortDate(plan.endDate, today)}
-          </dd>
-        </div>
+        {current?.dueDate && left !== null && (
+          <div className={styles.focusWide}>
+            <dt>{left < 0 ? '已到期' : `还剩 ${left} 天`}</dt>
+            <dd>{formatDateRange(current.start.date, current.dueDate, today)}</dd>
+          </div>
+        )}
       </dl>
+      {expired && (
+        <div className={styles.focusActions}>
+          <Button size="sm" variant="primary" onClick={() => open('finish')}>
+            完成，开始下一个
+          </Button>
+          <Button size="sm" onClick={() => open('extend')}>
+            延长
+          </Button>
+        </div>
+      )}
+      <StageSheets task={task} onTask={setTask} />
     </div>
   );
 }
@@ -279,15 +296,21 @@ function Meter({ label, ratio }: { label: string; ratio: number }) {
   );
 }
 
-/** 一个计划：名字，下面是（这个月学了多久 ·）完成度 */
-function PlanRow({ plan, meta = '' }: { plan: PlanSummary; meta?: string }) {
+/** 一个计划：名字，下面是这个月学了多久、完成度（没设时长时是累计） */
+function PlanRow({ plan, meta }: { plan: PlanSummary; meta: string }) {
+  const progress = progressOf(plan);
   return (
     <li className={styles.planRow}>
       <span className={styles.legendDot} style={{ background: planColorVar(plan.color) }} />
       <span className={blocks.rowMain}>
-        <span className={blocks.rowTitle}>{plan.name}</span>
+        <Link to={`/plans/${plan.id}`} className={`${blocks.rowTitle} ${styles.planLink}`}>
+          {plan.name}
+        </Link>
         <span className={blocks.rowMeta}>
-          {meta}完成 {formatPercent(plan.studiedSeconds / (plan.totalMinutes * 60))}
+          {meta}
+          {progress === null
+            ? `累计 ${hoursText(plan.studiedSeconds)}`
+            : `完成 ${formatPercent(progress)}`}
         </span>
       </span>
     </li>

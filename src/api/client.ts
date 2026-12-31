@@ -7,6 +7,7 @@ import type {
   Clock,
   CountdownReminder,
   DayDetail,
+  FinishPreview,
   FloatPart,
   LeftPage,
   MonthOverview,
@@ -17,6 +18,10 @@ import type {
   Session,
   SessionInput,
   Settings,
+  StageEdge,
+  StageInput,
+  StagePiece,
+  Timeline,
   TimerStatus,
   Todo,
   TodoInput,
@@ -87,12 +92,34 @@ export const api = {
 
   // 计划
   listPlans: (includeArchived = false) => call<PlanSummary[]>('list_plans', { includeArchived }),
-  previewPlan: (input: PlanInput) => call<AllocationPreview>('preview_plan', { input }),
+  /** id 为 null 是新建 */
+  previewPlan: (id: number | null, input: PlanInput) =>
+    call<AllocationPreview>('preview_plan', { id, input }),
   createPlan: (input: PlanInput) => call<Plan>('create_plan', { input }),
   updatePlan: (id: number, input: PlanInput) => call<Plan>('update_plan', { id, input }),
   setPlanArchived: (id: number, archived: boolean) =>
     call<Plan>('set_plan_archived', { id, archived }),
   deletePlan: (id: number) => call<void>('delete_plan', { id }),
+
+  // 阶段
+  /** 保存后每天多少；id 为 null 是新建 */
+  previewStage: (planId: number, id: number | null, input: StageInput) =>
+    call<AllocationPreview>('preview_stage', { planId, id, input }),
+  saveStage: (planId: number, id: number | null, input: StageInput) =>
+    call<void>('save_stage', { planId, id, input }),
+  /** end 是做到什么时候，null 是到现在 */
+  previewFinish: (id: number, end: StageEdge | null) =>
+    call<FinishPreview>('preview_finish', { id, end }),
+  finishStage: (id: number, end: StageEdge | null) => call<void>('finish_stage', { id, end }),
+  /** 撤销完成，接着做 */
+  reopenStage: (id: number) => call<void>('reopen_stage', { id }),
+  /** 只能删还没开始的 */
+  deleteStage: (id: number) => call<void>('delete_stage', { id }),
+  /** 给了 pieces 是按它重新划分以后的样子，不保存 */
+  getTimeline: (planId: number, pieces: StagePiece[] | null) =>
+    call<Timeline>('get_timeline', { planId, pieces }),
+  divideStages: (planId: number, pieces: StagePiece[]) =>
+    call<void>('divide_stages', { planId, pieces }),
 
   // 概览
   getMonth: (year: number, month: number) => call<MonthOverview>('get_month', { year, month }),

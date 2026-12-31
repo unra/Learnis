@@ -71,6 +71,10 @@ export function formatShortDate(key: string, today?: string): string {
   return `${month}月${day}日`;
 }
 
+/** 从哪天到哪天；同一年的只写一次年份 */
+export const formatDateRange = (from: string, to: string, today?: string) =>
+  `${formatShortDate(from, today)} – ${formatShortDate(to, from)}`;
+
 /** `11月13日 星期五`；跨年时带年份 */
 export function formatDayLabel(key: string, today?: string): string {
   const { year, month, day } = parseDateKey(key);

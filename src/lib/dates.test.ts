@@ -5,6 +5,7 @@ import {
   dayEyebrow,
   dayName,
   diffDays,
+  formatDateRange,
   formatDayLabel,
   formatTimeOfDay,
   monthGrid,
@@ -13,6 +14,14 @@ import {
   weekdayIndex,
   zonedTimeToMs,
 } from './dates';
+
+it('从哪天到哪天，同一年的只写一次年份', () => {
+  expect(formatDateRange('2026-11-14', '2026-12-31', '2026-12-20')).toBe('11月14日 – 12月31日');
+  expect(formatDateRange('2026-11-14', '2026-12-31', '2027-01-01')).toBe(
+    '2026年11月14日 – 12月31日',
+  );
+  expect(formatDateRange('2026-10-01', '2027-06-30', '2026-12-20')).toBe('10月1日 – 2027年6月30日');
+});
 
 describe('日期运算', () => {
   it('addDays 跨月跨年', () => {

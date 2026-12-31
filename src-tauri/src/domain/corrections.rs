@@ -38,16 +38,6 @@ pub fn by_plan_day(
     Ok(map)
 }
 
-/// 各计划累计的手动修正（秒）
-pub fn total_by_plan(conn: &Connection) -> AppResult<HashMap<i64, i64>> {
-    let mut stmt =
-        conn.prepare("SELECT plan_id, SUM(seconds) FROM corrections GROUP BY plan_id")?;
-    let totals = stmt
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect::<rusqlite::Result<_>>()?;
-    Ok(totals)
-}
-
 /// 某天的手动修正，按计划排序
 pub fn list_on(conn: &Connection, date: NaiveDate) -> AppResult<Vec<Correction>> {
     let mut stmt = conn.prepare(
@@ -248,10 +238,6 @@ mod tests {
         assert_eq!(studied(&conn, &ctx, plan_id), 3600);
         let summary = plans::list_summaries(&conn, &ctx, false).unwrap();
         assert_eq!(summary[0].studied_seconds, 3600);
-        assert_eq!(
-            total_by_plan(&conn).unwrap().get(&plan_id).copied(),
-            Some(3600)
-        );
     }
 
     #[test]

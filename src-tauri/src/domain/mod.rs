@@ -1,4 +1,4 @@
-//! 业务核心：计划分配、计时、调整、待办、设置与概览统计。
+//! 业务核心：计划与阶段、每日分配、计时、调整、待办、设置与概览统计。
 //!
 //! 所有函数显式接收 [`Ctx`]（当前时间与时区），便于测试和保证同一次请求内时间一致。
 
@@ -10,6 +10,8 @@ pub mod overview;
 pub mod plans;
 pub mod sessions;
 pub mod settings;
+pub mod stages;
+pub mod timeline;
 pub mod todos;
 
 use chrono::{NaiveDate, Utc};
