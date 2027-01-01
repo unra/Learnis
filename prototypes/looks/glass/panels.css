@@ -1,0 +1,574 @@
+/* 面板：停靠时上下连成一整块，拖下来才有圆角和影子 */
+.panels {
+  position: absolute;
+  inset: 36px 0 24px;
+  pointer-events: none;
+}
+.panels > * {
+  pointer-events: auto;
+}
+.dock {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.dock[data-side='left'] {
+  left: 8px;
+}
+.dock[data-side='right'] {
+  right: 8px;
+}
+.dock > * {
+  pointer-events: auto;
+}
+.slot {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 29px;
+}
+.slot[data-id='timer'] {
+  flex-shrink: 0;
+}
+/* 拖着的面板会插在这条线的位置 */
+.slot[data-before]::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: -2px 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.slot.end {
+  min-height: 0;
+  height: 3px;
+}
+.dock[data-target]:not(:has(.panel)) .slot.end {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--hover);
+}
+.grip {
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  width: 8px;
+  cursor: ew-resize;
+}
+.dock[data-side='right'] .grip {
+  inset: 0 auto 0 -5px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.dock .slot:not(:first-child) .panel {
+  border-top-color: var(--rule);
+}
+.dock .slot:not(:nth-last-child(2)) .panel {
+  border-bottom: 0;
+}
+.dock .slot:first-child .panel {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+.dock .slot:nth-last-child(2) .panel {
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+.panel[data-float] {
+  position: absolute;
+  z-index: 10;
+  max-height: calc(100% - 16px);
+  border-radius: 8px;
+  box-shadow: 0 14px 32px -12px var(--shade);
+}
+.panel[data-dragging] {
+  z-index: 20;
+  pointer-events: none;
+}
+.panel > header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 1px;
+  height: 28px;
+  padding: 0 3px 0 11px;
+}
+.panel h2 {
+  font-size: 12px;
+  font-weight: var(--strong);
+  white-space: nowrap;
+}
+.panel .note {
+  flex: 1;
+  overflow: hidden;
+  padding: 0 7px;
+  font-size: 12px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.note [data-hot],
+.note [data-running] {
+  color: var(--accent);
+}
+.panel > header .icon {
+  width: 22px;
+  height: 22px;
+}
+.fold {
+  transition: transform 140ms;
+}
+.panel[data-folded] .fold {
+  transform: rotate(-90deg);
+}
+.panel > .body {
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 2px 11px 11px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
+/* ---------- 共用的小件 ---------- */
+.facts {
+  display: grid;
+  gap: 3px;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.facts dt {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.facts dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.facts small {
+  display: block;
+  color: var(--soft);
+}
+.meter {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--fill, var(--accent));
+  transition: width 200ms ease-out;
+}
+/* 一根 10 分钟 */
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  height: 11px;
+}
+.ticks i {
+  display: flex;
+  align-items: flex-end;
+  width: 2px;
+  background: var(--track);
+}
+.ticks b {
+  width: 100%;
+  background: var(--fill, var(--accent));
+}
+.ticks i[data-extra] {
+  background: none;
+}
+.inline {
+  display: grid;
+  gap: 7px;
+  margin: 2px 0 9px;
+  padding: 9px;
+  border-radius: 6px;
+  background: var(--hover);
+}
+.inline label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.inline input[type='number'] {
+  width: 62px;
+}
+.none {
+  color: var(--soft);
+}
+.sum {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+}
+.sum span:first-child,
+.sum small {
+  color: var(--soft);
+}
+.rows {
+  margin: 0 -6px;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 0 6px;
+  border-radius: 5px;
+}
+.rows li:hover {
+  background: var(--hover);
+}
+.rows li[aria-selected='true'] {
+  background: var(--pick);
+}
+.rows .what {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link {
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--track);
+  text-underline-offset: 3px;
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- 计时 ---------- */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.who b {
+  overflow: hidden;
+  font-weight: var(--strong);
+  text-overflow: ellipsis;
+}
+.who span {
+  color: var(--soft);
+}
+.read {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 2px 0 7px;
+}
+.dial {
+  display: flex;
+  height: 44px;
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 44px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 160ms;
+}
+.dial[data-dim] {
+  opacity: 0.72;
+}
+.dial[data-turning] {
+  opacity: 1;
+  cursor: grabbing;
+}
+.dial .plus {
+  font-style: normal;
+  color: var(--accent);
+}
+.dial span {
+  position: relative;
+  border-radius: 4px;
+}
+.dial span + span::before {
+  content: ':';
+  position: relative;
+  top: -0.06em;
+  padding: 0 1px;
+  opacity: 0.6;
+}
+.dial span:hover {
+  background: var(--hover);
+}
+.dial span[data-on] {
+  display: inline-flex;
+  overflow: hidden;
+  height: 44px;
+  background: var(--press);
+}
+.dial em {
+  display: flex;
+  flex-direction: column;
+  height: 44px;
+  margin-top: -88px;
+  font-style: normal;
+}
+.dial s {
+  flex: none;
+  height: 44px;
+  text-decoration: none;
+}
+.seg {
+  display: grid;
+  gap: 1px;
+}
+.seg button {
+  height: 21px;
+  padding-inline: 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.seg button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.seg button[aria-checked='true'] {
+  color: var(--text);
+  background: var(--pick);
+}
+.timer .facts {
+  margin: 9px 0 10px;
+}
+.go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.go .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 92px;
+  height: 30px;
+  border-radius: 5px;
+  font-weight: var(--strong);
+}
+.go .primary[data-running] {
+  color: var(--text);
+  background: var(--press);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.go .state {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.fix {
+  display: flex;
+  align-items: center;
+  margin: 7px 0 -5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+/* ---------- 安排、阶段 ---------- */
+.rows.plans li {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding: 5px 6px 7px;
+}
+.plans li b {
+  flex: 1;
+  overflow: hidden;
+  font-weight: var(--strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plans li[data-rest] {
+  color: var(--soft);
+}
+.plans li .icon {
+  width: 22px;
+  height: 20px;
+  margin-right: -3px;
+}
+.plans .icon[data-on] {
+  color: var(--accent);
+}
+.plans .ticks,
+.plans .meter {
+  flex: 0 0 100%;
+  margin-top: 4px;
+  padding-left: 0;
+}
+.plans .ticks {
+  height: 9px;
+}
+.stages li + li {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--rule);
+}
+.stages .line {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.stages b {
+  font-weight: var(--strong);
+}
+.stages p {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.stages li:not([data-state='current']) .line {
+  color: var(--soft);
+}
+.stages li[data-state='done'] .meter i {
+  background: var(--soft);
+}
+.stages .facts {
+  margin: 7px 0 9px;
+}
+
+/* ---------- 学习记录、待办、调整 ---------- */
+.daybar {
+  position: relative;
+  height: 22px;
+  margin: 2px 0 7px;
+}
+.daybar div {
+  position: relative;
+  height: 6px;
+  background: linear-gradient(var(--track), var(--track)) 0 100% / 100% 1px no-repeat;
+}
+.daybar i {
+  position: absolute;
+  inset: 0 auto 0;
+  min-width: 2px;
+}
+.daybar b {
+  position: absolute;
+  top: -2px;
+  width: 1px;
+  height: 10px;
+  background: var(--accent);
+}
+.daybar span {
+  position: absolute;
+  top: 8px;
+  font-size: 11px;
+  line-height: 14px;
+  transform: translateX(-50%);
+  color: var(--soft);
+}
+.daybar span:first-of-type {
+  transform: none;
+}
+.daybar span:last-of-type {
+  transform: translateX(-100%);
+}
+.records .what {
+  color: var(--soft);
+}
+.records [data-now] {
+  color: var(--accent);
+}
+.todos .tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid var(--soft);
+  border-radius: 4px;
+}
+.todos .tick[aria-checked='true'] {
+  border-color: transparent;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.todos li[data-done] .what {
+  color: var(--soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--track);
+}
+.todos li > input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin-left: -8px;
+}
+.todos .icon {
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+}
+.todos li:is(:hover, :focus-within) .icon {
+  opacity: 1;
+}
+.add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  color: var(--soft);
+}
+.add input {
+  flex: 1;
+  min-width: 0;
+  margin-left: -8px;
+  border-color: transparent;
+  background: none;
+  color: var(--text);
+}
+.add input:hover {
+  background: var(--hover);
+}
+.owed {
+  margin-bottom: 9px;
+}
+.owed p,
+.moved p {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 5px;
+}
+.owed b {
+  font-weight: var(--strong);
+}
+.owed .acts {
+  margin-top: 6px;
+}
+.split label {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.split input {
+  margin-left: auto;
+}
+.moved {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+}
