@@ -1,0 +1,308 @@
+/* 所有东西落在 8 像素的格子上；--p 是一个界面像素（约 2px，按屏幕缩放取整） */
+:root {
+  --p: 2px;
+  --bone: #e9e6d9;
+  --bone-2: #dad6c6;
+  --bone-3: #c6c1ae;
+  --ink: #14151a;
+  --ink-2: #5b594e;
+  --space: #0e0f12;
+  --space-2: #1b1d25;
+  --star: #f4f1e4;
+  --star-2: #9b9da8;
+  --lime: #b9f26d;
+  --cloud: #ffdca8;
+  --warn: #a8321b;
+  --deck: var(--bone);
+  font:
+    13px/20px Consolas,
+    'Microsoft YaHei UI',
+    sans-serif;
+  color: var(--ink);
+  background: var(--space);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  user-select: none;
+  cursor: var(--arrow, default);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: var(--p) solid var(--ink);
+  outline-offset: var(--p);
+}
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+small {
+  font-size: 12px;
+}
+b {
+  font-weight: 700;
+}
+.dim {
+  color: var(--ink-2);
+}
+.warn {
+  color: var(--warn);
+}
+.push {
+  margin-left: auto;
+}
+
+/* 点阵字、图标 */
+.px {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--w) * var(--p));
+  height: calc(var(--h) * var(--p));
+  fill: currentColor;
+  shape-rendering: crispEdges;
+  vertical-align: baseline;
+}
+
+/* 按钮：一格粗的边框，四个角各缺一格 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  height: 28px;
+  padding: 0;
+  background: var(--face, var(--bone));
+  color: var(--ink);
+  border: var(--p) solid var(--line, var(--ink));
+  border-radius: var(--p);
+  corner-shape: notch;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: #fffdf2;
+}
+.btn:active {
+  background: var(--ink);
+  color: var(--star);
+}
+.btn.push {
+  margin-left: auto;
+}
+.btn.main {
+  background: var(--ink);
+  color: var(--deck);
+}
+.btn.main:hover {
+  background: #33353f;
+}
+.btn.main:active {
+  background: #000;
+}
+.btn.only {
+  width: 28px;
+  padding: 0;
+}
+.btn.flat {
+  --line: transparent;
+  background: none;
+}
+.btn.flat:hover {
+  background: rgb(20 21 26 / 0.12);
+}
+.btn.flat:active {
+  background: var(--ink);
+  color: var(--star);
+}
+.btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.night .btn.flat {
+  color: var(--star);
+}
+.night .btn.flat:hover {
+  background: #343846;
+}
+.night :focus-visible {
+  outline-color: var(--star);
+}
+
+/* 二选一 */
+.seg {
+  display: inline-flex;
+  height: 24px;
+  border: var(--p) solid var(--ink);
+  border-radius: var(--p);
+  corner-shape: notch;
+  overflow: hidden;
+}
+.seg.push {
+  margin-left: auto;
+}
+.seg button {
+  width: 40px;
+  font-size: 12px;
+  text-align: center;
+}
+.seg button:hover {
+  background: rgb(20 21 26 / 0.12);
+}
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--deck);
+}
+
+/* 输入框 */
+input:not([type='checkbox']),
+select {
+  height: 24px;
+  min-width: 0;
+  padding: 0 8px;
+  border: var(--p) solid var(--ink);
+  border-radius: 0;
+  background: #fffdf2;
+  cursor: text;
+  user-select: text;
+}
+input:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
+}
+select {
+  cursor: inherit;
+}
+input::placeholder {
+  color: var(--ink-2);
+}
+input::selection {
+  background: var(--ink);
+  color: var(--lime);
+}
+
+/* 提示、菜单、浮层：硬边，影子是一层错开的格子 */
+.tip,
+.float {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  background: #fffdf2;
+  color: var(--ink);
+  border: var(--p) solid var(--ink);
+}
+.float {
+  --face: #fffdf2;
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.55);
+  animation: drop 120ms steps(3);
+}
+@keyframes drop {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 -8px -8px 0);
+  }
+}
+.tip {
+  z-index: 30;
+  max-width: 280px;
+  padding: 2px 8px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.menu {
+  min-width: 176px;
+  padding: 4px;
+}
+.menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  align-items: center;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--ink);
+  color: var(--lime);
+  outline: none;
+}
+.menu button:disabled {
+  color: #98957f;
+  background: none;
+}
+.menu hr,
+.pop hr {
+  height: var(--p);
+  margin: 4px 0;
+  border: 0;
+  background: var(--bone-3);
+}
+.pop {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.pop label {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+}
+.pop .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pop h3 {
+  font-size: 13px;
+}
+
+/* 滚动条：一根方柱 */
+::-webkit-scrollbar {
+  width: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bone-2);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ink);
+  border: solid var(--bone-2);
+  border-width: 0 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 0 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
