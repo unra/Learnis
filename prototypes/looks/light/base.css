@@ -1,0 +1,591 @@
+/* 光影：高度写在 --z，顶面颜色写在 --top，surface.js 照着打光。这里不画背景和阴影。 */
+@property --z {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --top {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+:root {
+  --ink: #18203a;
+  --soft: #323a54;
+  --blue: #2450d8;
+  --late: #a8321a;
+  --main: #2b5bea;
+  --groove: #c9cedd;
+  color: var(--ink);
+  font:
+    13px/1.45 Bahnschrift,
+    DengXian,
+    'Microsoft YaHei UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #f2efe8;
+}
+:root[data-night='1'] {
+  --ink: #f4ecdf;
+  --soft: #e4dcd1;
+  --blue: #c9d8ff;
+  --late: #ffb09a;
+  --main: #4468e0;
+  --groove: #10131f;
+  color-scheme: dark;
+  background: #1b1d28;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  height: 100vh;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 700;
+}
+b {
+  font-weight: 600;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---------- 窗口 ---------- */
+.window {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 40px 1fr;
+}
+.bar {
+  --z: 7;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 12px;
+  position: relative;
+  z-index: 1;
+}
+.bar > * {
+  transition: opacity 0.15s;
+}
+.away .bar > * {
+  opacity: 0.55;
+}
+.bar .drag {
+  flex: 1;
+  align-self: stretch;
+}
+.body {
+  display: flex;
+  min-height: 0;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.sys {
+  width: 46px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.sys svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+.sys + .sys {
+  margin-left: -12px;
+}
+.sys:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.sys.close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+/* ---------- 按键：元素的位置就是顶面，按下去时跟着往下走 ---------- */
+.key {
+  --z: 4;
+  --top: #ffffff;
+  height: 28px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  translate: 0 calc((4 - var(--z)) * 1px);
+  transition:
+    --z 0.14s,
+    --top 0.14s;
+}
+.key:hover {
+  --top: #e3eaff;
+}
+.key:active,
+.key[aria-pressed='true'] {
+  --z: 0.8;
+}
+.key[aria-pressed='true'] {
+  --top: #c8d5fb;
+  font-weight: 700;
+}
+.key.main,
+.key.on {
+  --top: var(--main);
+  color: #fff;
+}
+.key.main {
+  --z: 6;
+  height: 36px;
+  min-width: 108px;
+  font-size: 15px;
+  font-weight: 700;
+  translate: 0 calc((6 - var(--z)) * 1px);
+}
+.key.main:hover,
+.key.on:hover {
+  --top: #1f49c6;
+}
+.key.main:active {
+  --z: 1;
+}
+.key.round,
+.key.square {
+  width: 30px;
+  padding: 0;
+}
+.key:disabled {
+  --z: 0;
+  opacity: 0.5;
+}
+.key svg {
+  fill: currentColor;
+  stroke: none;
+}
+:root[data-night='1'] .key:not(.main, .on),
+:root[data-night='1'] .tick {
+  --top: #a5a4ab;
+}
+:root[data-night='1'] .key:hover:not(.main, .on) {
+  --top: #8c9ac4;
+}
+:root[data-night='1'] .key[aria-pressed='true']:not(.main, .on),
+:root[data-night='1'] .tick[aria-pressed='true'] {
+  --top: #6b7db4;
+}
+.switch {
+  display: flex;
+  gap: 2px;
+}
+.icon {
+  width: 26px;
+  height: 26px;
+  display: inline-grid;
+  place-items: center;
+}
+.icon:hover,
+.flat:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.flat {
+  height: 26px;
+  padding: 0 8px;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+}
+.stepper b {
+  padding: 0 8px;
+}
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mini .flat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mini .flat b {
+  font-size: 15px;
+  min-width: 56px;
+}
+.mini .key {
+  height: 26px;
+}
+.chip {
+  --z: 3;
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+}
+
+.p1 {
+  --top: #3d6bf2;
+}
+.p2 {
+  --top: #ee6c4d;
+}
+.p3 {
+  --top: #eab23a;
+}
+.p4 {
+  --top: #3aa389;
+}
+:root[data-night='1'] .p1 {
+  --top: #6d90ff;
+}
+:root[data-night='1'] .p2 {
+  --top: #f59a80;
+}
+:root[data-night='1'] .p3 {
+  --top: #f2cd78;
+}
+:root[data-night='1'] .p4 {
+  --top: #7fcdb8;
+}
+
+/* ---------- 浮层 ---------- */
+.layer {
+  position: fixed;
+  z-index: 9;
+  padding: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  outline: 0;
+  /* 离桌面十来个像素高：正面、影子和桌上的东西同一束光 */
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent),
+    0 4px 0 1px var(--side),
+    calc(var(--sx) * 12px) calc(var(--sy) * 12px + 6px) 12px -1px
+      color-mix(in srgb, var(--shade) 65%, transparent);
+  animation: rise 0.13s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+.menu {
+  min-width: 148px;
+  padding: 4px;
+}
+.menu button {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  text-align: left;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--main);
+  color: #fff;
+  outline: 0;
+}
+.menu button:disabled {
+  opacity: 0.45;
+  background: none;
+  color: inherit;
+}
+.menu .danger {
+  color: var(--late);
+}
+.menu hr {
+  margin: 4px 8px;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.tip {
+  position: fixed;
+  z-index: 10;
+  translate: -50% 0;
+  padding: 3px 9px;
+  background: #18203a;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.say {
+  padding: 0 4px;
+}
+.form {
+  display: grid;
+  gap: 10px;
+  width: 236px;
+}
+.form label {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+}
+.form input,
+.form select {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+.form .pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.form .pair i {
+  white-space: nowrap;
+  font-style: normal;
+}
+.form footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--soft);
+}
+.plain {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.plain:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.plain.main {
+  border-color: #2450d8;
+  background: #2450d8;
+  color: #fff;
+}
+.plain.main:hover:not(:disabled) {
+  background: #1b3fae;
+}
+.plain:disabled {
+  opacity: 0.45;
+}
+.part {
+  display: grid;
+  grid-template-columns: 1fr 28px 34px 28px;
+  align-items: center;
+  text-align: center;
+}
+.part > span {
+  text-align: left;
+}
+.part .plain {
+  padding: 0;
+}
+
+/* ---------- 右边抬高的板 ---------- */
+.side {
+  --z: 7;
+  position: relative;
+  flex: none;
+}
+.side .roll {
+  height: 100%;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 35%, transparent) transparent;
+  padding: 6px 14px 20px 18px;
+}
+.side .grip {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 -3px;
+  width: 7px;
+  cursor: ew-resize;
+}
+.side section {
+  padding: 12px 0 14px;
+}
+.side section + section {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.side h2 {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  font-size: 14px;
+}
+.side h2 > :last-child {
+  margin-left: auto;
+}
+.side h2 span {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--soft);
+}
+.short {
+  padding: 5px 0 8px;
+}
+.short p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.short p b {
+  margin-left: auto;
+}
+.short div {
+  display: flex;
+  gap: 5px;
+}
+.short .key {
+  flex: 1;
+  padding: 0;
+}
+.todos li,
+.records li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 29px;
+}
+.todos li:hover,
+.records li:hover:not(.none) {
+  box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.todos span {
+  flex: 1;
+  min-width: 0;
+}
+.todos .done span {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+.todos input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--blue);
+  background: var(--paper);
+}
+.tick {
+  --z: 4;
+  --top: #ffffff;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  translate: 0 calc((4 - var(--z)) * 0.6px);
+  transition:
+    --z 0.14s,
+    --top 0.14s;
+}
+.tick[aria-pressed='true'] {
+  --z: 0.8;
+  --top: #aebff2;
+}
+.tick svg {
+  width: 11px;
+  stroke-width: 3.5;
+}
+.add {
+  --z: -4;
+  display: flex;
+  height: 30px;
+  margin-top: 7px;
+}
+.add input,
+.add select {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 8px 0;
+  border: 0;
+  background: none;
+}
+.add select {
+  flex: 0 1 96px;
+}
+.add select option {
+  background: var(--paper);
+}
+.add input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.records time {
+  flex: none;
+}
+.records span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.records .long {
+  white-space: normal;
+  color: inherit;
+  padding: 4px 0;
+}
+.records .open {
+  color: var(--blue);
+  font-weight: 600;
+}
+.records .none {
+  color: var(--soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,322 @@
+/* 月历 */
+.month {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 10px 10px 14px;
+}
+.days,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr) 62px;
+}
+.days {
+  height: 28px;
+  align-items: center;
+  color: var(--soft);
+}
+.days span {
+  padding-left: 9px;
+}
+.days .total,
+.sum {
+  padding: 0 4px 0 0;
+  text-align: right;
+}
+.grid {
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.cell {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 9px 0;
+  outline-offset: -3px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+  transition: --z 0.15s;
+}
+.cell:hover {
+  --top: #edf1ff;
+}
+:root[data-night='1'] .cell:hover {
+  --top: #7c7f98;
+}
+.cell[aria-selected='true'] {
+  --z: 5;
+  border-color: transparent;
+}
+.cell header {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 22px;
+}
+.cell header b {
+  font-size: 15px;
+}
+.cell header span {
+  margin-left: auto;
+}
+.cell small {
+  font-size: 11px;
+  color: var(--soft);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cell.now header b {
+  color: var(--blue);
+}
+.cell.later header,
+.cell.rest header,
+.cell .plan {
+  color: var(--soft);
+}
+.cell.later header b,
+.cell.rest header b {
+  font-weight: 400;
+}
+.cell .relief {
+  flex: 1;
+  min-height: 0;
+}
+.blank {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+}
+.sum {
+  display: flex;
+  flex-direction: column;
+  padding-top: 5px;
+  line-height: 1.25;
+}
+.sum b {
+  font-size: 15px;
+}
+.sum span {
+  color: var(--soft);
+}
+.huge b {
+  font-size: 26px;
+  line-height: 1.25;
+}
+.totals {
+  margin: 6px 0 4px;
+}
+.totals em {
+  font-style: normal;
+  color: var(--soft);
+  min-width: 42px;
+}
+.totals li {
+  min-height: 26px;
+}
+.totals .long {
+  padding: 0;
+}
+.side section > .key {
+  margin-top: 8px;
+}
+
+/* 计划 */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding-top: 8px;
+}
+.top h1 {
+  font-size: 19px;
+}
+.top i {
+  flex: 1;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sheet {
+  display: grid;
+}
+.sheet div {
+  display: flex;
+  gap: 10px;
+}
+.sheet dt {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.sheet dd {
+  margin: 0;
+}
+.sheet dd span {
+  display: inline-block;
+  margin-right: 10px;
+}
+.plan-one {
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px 0;
+}
+.model {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.model .over {
+  color: var(--soft);
+}
+.field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  max-height: 620px;
+}
+.field span {
+  position: absolute;
+  bottom: 4px;
+  font-size: 12px;
+  color: var(--soft);
+  pointer-events: none;
+}
+.stages {
+  position: relative;
+  flex: 0 0 176px;
+}
+.stages article {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding-top: 7px;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.stages article.current {
+  border-color: var(--blue);
+}
+.stages h2 {
+  font-size: 16px;
+}
+.stages .huge b {
+  font-size: 22px;
+}
+.stages .upcoming,
+.stages .done p {
+  color: var(--soft);
+}
+.plan-one > .sheet {
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 5px 24px;
+  padding: 11px 0 13px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.plan-many {
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px 8px 22px;
+}
+.bands {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.band[aria-selected='true'] .chip {
+  --z: 7;
+}
+.month-tick {
+  position: absolute;
+  top: 2px;
+  padding-left: 5px;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.band {
+  position: absolute;
+  inset-inline: -8px 0;
+  padding-left: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  outline-offset: -3px;
+}
+.band header {
+  position: absolute;
+  top: 7px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.band header b {
+  font-size: 15px;
+}
+.band header span {
+  color: var(--soft);
+}
+.band small {
+  position: absolute;
+  top: 34px;
+  margin-left: 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.band small.turned {
+  translate: -100% 0;
+  text-align: right;
+}
+.side .sheet {
+  gap: 3px;
+  padding: 4px 0;
+}
+.side .sheet dd span {
+  display: block;
+  margin: 0;
+}
+.side .sheet dt {
+  flex: 0 0 78px;
+}
+.side h2 .flat {
+  font-weight: 400;
+}
+.side h2 b {
+  margin-left: 8px;
+}
+.fortnight.small {
+  height: 92px;
+  margin-top: 6px;
+}
+.fortnight.small button {
+  padding: 0 2px;
+  font-size: 11px;
+}
+.stage {
+  padding: 5px 0;
+  color: var(--soft);
+}
+.stage.current {
+  color: var(--ink);
+}
+.stage p {
+  display: flex;
+  justify-content: space-between;
+}
+.stage small {
+  display: block;
+  font-size: 12px;
+}
+.form.wide {
+  width: 300px;
+}
+.week .plain {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
