@@ -1,0 +1,639 @@
+/* 右边一栏、菜单、浮层 */
+.splitter {
+  grid-area: 2 / 2;
+  justify-self: start;
+  width: 7px;
+  margin-left: -4px;
+  z-index: 2;
+  cursor: ew-resize;
+}
+.splitter:hover {
+  background: linear-gradient(90deg, transparent 3px, var(--ink) 3px 5px, transparent 5px);
+}
+aside {
+  grid-area: 2 / 2;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--blank);
+  animation: in 0.18s var(--ease);
+}
+@keyframes in {
+  from {
+    opacity: 0;
+  }
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.dayhead,
+.monthhead,
+.planhead {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  padding: 14px 10px 10px 16px;
+}
+.dayhead h2,
+.monthhead h2,
+.planhead h2 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+}
+.dayhead nav,
+.monthhead nav {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.dayhead span,
+.monthhead p,
+.planhead p {
+  color: var(--ink-soft);
+}
+.dayhead > p,
+.monthhead > p,
+.planhead > * {
+  grid-column: 1 / -1;
+}
+.dayhead > p {
+  margin-top: 6px;
+}
+.dayhead p b {
+  margin-right: 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.dayhead p i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.monthhead .figure {
+  margin-top: 4px;
+}
+.planhead .figure span {
+  margin-left: 12px;
+}
+.month-sum {
+  padding: 0 16px;
+}
+.scroll .dayhead {
+  border-top: 1px solid var(--line);
+}
+.scroll .dayhead h2 {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.part {
+  padding: 12px 10px 2px 16px;
+}
+.part > h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.part > h2 span {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.part li {
+  min-height: 28px;
+}
+.part li:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 各计划 */
+.roster {
+  padding: 2px 0;
+}
+.roster li {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+}
+.roster li:hover {
+  background: var(--sea);
+}
+.roster li.sel {
+  background: var(--shore-3);
+}
+.pick {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 16px;
+  outline-offset: -3px !important;
+}
+.pick > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sel .pick > span {
+  font-weight: 700;
+}
+.pick em {
+  font-style: normal;
+  color: var(--ink-soft);
+}
+.pick em b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.part .roster {
+  margin: 0 -10px 0 -16px;
+}
+.places {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.places .pick {
+  height: 38px;
+}
+.cell {
+  flex: none;
+}
+.cell .bed {
+  fill: var(--sea);
+}
+.cell .fill {
+  fill: var(--level-5);
+}
+.cell .rim {
+  fill: none;
+  stroke: var(--level-4);
+  stroke-width: 0.7;
+}
+.cell.on .fill {
+  fill: var(--now);
+}
+.cell.on .rim {
+  stroke: var(--now);
+}
+
+/* 没学够 */
+.pending li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 2px 0 8px;
+}
+.pending span {
+  padding-right: 6px;
+}
+.pending div {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.link {
+  font-weight: 600;
+}
+.link:hover {
+  text-decoration: underline;
+}
+
+/* 待办 */
+.todos li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: 6px;
+}
+.todos li:hover,
+.records li[tabindex]:hover {
+  background: var(--sea);
+  box-shadow:
+    -6px 0 var(--sea),
+    6px 0 var(--sea);
+}
+.todos span {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+}
+.todos .done span {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--level-3);
+}
+.todos em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.check {
+  position: relative;
+  display: flex;
+}
+.check input {
+  position: absolute;
+  opacity: 0;
+}
+.check svg {
+  width: 15px;
+  fill: var(--blank);
+  stroke: var(--ink-soft);
+  stroke-width: 0.9;
+}
+.check:hover svg {
+  stroke: var(--ink);
+}
+.check .tick {
+  fill: none;
+  stroke: none;
+}
+.check :checked + svg {
+  fill: var(--level-5);
+  stroke: var(--level-5);
+}
+.check :checked + svg .tick {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.4;
+}
+.check :focus-visible + svg {
+  outline: 2px solid var(--ink);
+}
+.edit,
+.add input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  outline: none;
+  user-select: text;
+}
+.edit:focus,
+.add input:focus {
+  border-color: var(--ink);
+}
+.add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 6px;
+  color: var(--ink-soft);
+}
+.add input {
+  border-color: transparent;
+  color: var(--ink);
+}
+.add input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+/* 学习记录、调整记录 */
+.records li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: 6px;
+}
+.records span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.records b {
+  font-weight: 400;
+}
+.records .open time,
+.records .open b {
+  color: var(--now);
+  font-weight: 600;
+}
+.records .none {
+  color: var(--ink-soft);
+}
+.moves li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 6px 3px 0;
+}
+.moves em {
+  display: block;
+  font-style: normal;
+  color: var(--ink-soft);
+}
+.standing p,
+.whole {
+  color: var(--ink-soft);
+}
+.whole {
+  margin-top: 6px;
+}
+
+/* 计划 */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  padding: 6px 16px;
+}
+.facts dt {
+  color: var(--ink-soft);
+}
+.facts dd {
+  margin: 0;
+}
+.facts i {
+  display: block;
+  font-style: normal;
+  color: var(--ink-soft);
+}
+.months {
+  margin: 0 0 0 -6px;
+}
+.part .months li {
+  min-height: 0;
+}
+.months button {
+  width: 100%;
+  height: 24px;
+  display: grid;
+  grid-template-columns: 34px 1fr 82px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+}
+.months button:hover {
+  background: var(--sea);
+}
+.months .sel button {
+  background: var(--shore-3);
+}
+/* 底下空心的是要学的，实心是学了的 */
+.months button > i {
+  position: relative;
+  height: 8px;
+}
+.months i > * {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.months i > i {
+  border: 1px solid var(--line);
+}
+.months i > b {
+  background: var(--level-5);
+}
+.months em {
+  font-style: normal;
+  text-align: right;
+  color: var(--ink-soft);
+}
+.months em b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.fortnight {
+  --w: calc((var(--dock) - 30px) / 7.5);
+  padding-top: 6px;
+}
+.fortnight > div {
+  display: flex;
+}
+.fortnight > div + div {
+  margin: calc(var(--w) * -0.289) 0 0 calc(var(--w) / 2);
+}
+.fortnight button {
+  width: var(--w);
+  height: calc(var(--w) * 1.155);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  text-align: center;
+  font-size: 11px;
+}
+.fortnight .rest {
+  background: none;
+  color: var(--ink-soft);
+}
+.fortnight .ahead,
+.fortnight .l0 {
+  background-color: var(--sea);
+  color: var(--ink-soft);
+}
+.fortnight :is(.l4, .l5, .l6) {
+  color: #fff;
+}
+.fortnight .now {
+  background-color: var(--now);
+  color: #fff;
+}
+.fortnight button:hover {
+  font-weight: 700;
+}
+.lands > li {
+  border-top: 1px solid var(--line);
+}
+.lands > li > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 1px 10px;
+  padding: 9px 16px;
+  outline-offset: -3px;
+}
+.lands > li > button:hover {
+  background: var(--sea);
+}
+.lands > .sel > button {
+  background: var(--shore-3);
+}
+.lands .cell {
+  grid-row: 1 / 3;
+}
+.lands > li > button > b {
+  font-size: 14px;
+}
+.lands em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.lands em:last-child {
+  text-align: right;
+}
+.lands .late {
+  color: var(--ink);
+  font-weight: 700;
+}
+.detail {
+  padding-bottom: 14px;
+}
+.detail > p {
+  padding: 8px 16px 0;
+}
+.detail > .acts {
+  padding: 4px 16px 0;
+}
+.stages li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 2px 6px 6px 0;
+}
+.stages p,
+.stages .acts {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+}
+.stages .upcoming b,
+.stages .done b {
+  font-weight: 400;
+}
+
+/* ---------- 菜单、浮层、提示 ---------- */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+.menu,
+.pop {
+  position: absolute;
+  background: var(--blank);
+  border: 1px solid var(--ink);
+  box-shadow: 3px 3px 0 rgb(19 27 82 / 0.18);
+  animation: in 0.12s;
+}
+.menu {
+  min-width: 176px;
+  padding: 4px;
+}
+.menu button {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.menu button:is(:hover, :focus):not(:disabled) {
+  background: var(--level-5);
+  color: #fff;
+  outline: none;
+}
+.menu button:disabled {
+  color: #8b94bd;
+}
+.menu small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
+.pop {
+  width: 272px;
+  padding: 12px 14px 14px;
+}
+.pop h3 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.pop .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+.pop .row > :is(input, select) {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  margin-left: auto;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  background: #fff;
+  user-select: text;
+}
+.pop .row > :is(input, select):focus {
+  border-color: var(--ink);
+  outline: 1px solid var(--ink);
+}
+.pop .row > input[type='number'] {
+  flex: 0 0 84px;
+}
+.pop legend {
+  float: left;
+}
+.pop .day span {
+  width: 25px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--sea);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.pop .row:has(.day) {
+  gap: 2px;
+}
+.pop .row:has(.day) legend {
+  margin-right: 8px;
+}
+.pop .day input {
+  position: absolute;
+  opacity: 0;
+}
+.pop .day :checked + span {
+  background: var(--level-5);
+  color: #fff;
+}
+.pop .day :focus-visible + span {
+  background: var(--ink);
+  color: #fff;
+}
+.pop footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+}
+.tip {
+  position: fixed;
+  z-index: 30;
+  padding: 3px 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+}
