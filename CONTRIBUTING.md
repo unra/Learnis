@@ -88,7 +88,8 @@ skins/               计时器的皮肤（数据），每个皮肤一个 JSON
 float.html           悬浮窗页面，脚本是 src/float.ts：接鼠标，画面由皮肤播放器画，不用 React
 public/              静态文件（渲染前应用外观的脚本）
 docs/                代码规范
-prototypes/          交互原型（独立网页，不参与构建）：timer-drag 是计时器拖动调时间的手感原型
+prototypes/          交互原型（独立网页，不参与构建）：timer-drag 是计时器拖动调时间的手感原型，
+                     looks 是主窗口的几套界面皮肤
 scripts/             发版脚本（生成自动更新用的 latest.json、打本地测试包）、样式检查
   ui-check/          界面截图对比（npm run check:ui）
 .github/images/      README 的界面图（浅色、深色各一份，用假数据截的）

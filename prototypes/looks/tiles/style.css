@@ -1,0 +1,1860 @@
+/* 平铺：窗格的墨色、画的颜色都来自 palette.js 写进来的变量 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--ink, #1b2a32);
+  font:
+    13px/20px 'Maple Mono Normal NF CN',
+    'Maple Mono NF CN',
+    monospace;
+  letter-spacing: -0.45px; /* 这个字体的汉字占两格，默认偏松 */
+  color: #ece7da;
+}
+
+/* ---------- 画 ---------- */
+.scene {
+  overflow: hidden;
+  background: var(--top);
+}
+
+.scene > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.scene svg {
+  width: 100%;
+  height: 100%;
+}
+
+.scene .sky {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(var(--top) 34%, var(--mid) 74%, var(--low) 97%);
+}
+
+.stars {
+  fill: #dfe6ff;
+  opacity: calc(var(--night) * 0.85);
+}
+
+.sun {
+  fill: color-mix(in oklab, var(--c1) 70%, #fff);
+}
+
+.glow {
+  fill: var(--c1);
+  opacity: 0.28;
+}
+
+.moon {
+  fill: #f1ead2;
+}
+
+.hill-far {
+  fill: var(--far);
+}
+
+.hill-near {
+  fill: var(--near);
+}
+
+.town {
+  fill: var(--town);
+}
+
+.town-wires {
+  fill: none;
+  stroke: var(--town);
+  stroke-width: 0.9;
+}
+
+.windows {
+  fill: #ffcf7a;
+  opacity: var(--night);
+}
+
+.tile {
+  fill: var(--roof);
+}
+
+.tile-odd {
+  fill: var(--rooflit);
+  opacity: 0.22;
+}
+
+.tile-edge {
+  fill: none;
+  stroke: color-mix(in oklab, var(--roof) 45%, var(--ink));
+  stroke-width: 1.4;
+}
+
+.ridge {
+  fill: var(--ink);
+}
+
+.ridge-lit {
+  stroke: var(--rooflit);
+  stroke-width: 2;
+}
+
+.ridge-foot {
+  stroke: color-mix(in oklab, var(--ink) 60%, #000);
+}
+
+.pole,
+.peg {
+  fill: var(--ink);
+}
+
+.pole-lit {
+  fill: var(--rooflit);
+}
+
+.rope {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.notch {
+  stroke: #ece7da;
+  opacity: 0.5;
+}
+
+.hour,
+.now-text,
+.cloth-text {
+  font-size: 11px;
+  text-anchor: middle;
+  fill: #ece7da;
+}
+
+.hour {
+  opacity: 0.8;
+}
+
+.hour.is-now {
+  opacity: 1;
+}
+
+.now {
+  fill: #ece7da;
+}
+
+.now-text {
+  fill: var(--ink);
+}
+
+.cloth-text {
+  fill: #16222a;
+  font-size: 11.5px;
+}
+
+.cloth-text.is-pale {
+  fill: #ece7da;
+}
+
+.goal {
+  stroke: #ece7da;
+  stroke-width: 1.5;
+}
+
+.cat-seat {
+  transition: opacity 160ms;
+}
+
+.is-fortnight .cat-seat,
+.no-cat .cat-seat {
+  opacity: 0;
+}
+
+.cat {
+  fill: var(--ink);
+}
+
+.cat-tail {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+
+.cat-lit {
+  fill: none;
+  stroke: var(--rooflit);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.bird-body {
+  fill: var(--ink);
+}
+
+.bird-belly {
+  fill: var(--rooflit);
+}
+
+.cloth {
+  cursor: default;
+}
+
+.cloth:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- 窗口 ---------- */
+:root {
+  --fg: #ece7da;
+  --dim: #a9b2b3;
+  --rule: rgb(236 231 218 / 0.27);
+  --tint: rgb(236 231 218 / 0.09);
+  --tint-2: rgb(236 231 218 / 0.17);
+  --dark: #16222a; /* 亮底上的字 */
+  color-scheme: dark;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+svg {
+  display: block;
+  overflow: visible;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+h2,
+b,
+em,
+i {
+  font: inherit;
+  font-style: normal;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 1px solid var(--plan);
+  outline-offset: 1px;
+}
+
+.window {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 32px minmax(0, 1fr) 26px;
+  user-select: none;
+}
+
+.gap {
+  flex: 1;
+}
+
+.titlebar,
+.taskbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  background: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: color 120ms;
+}
+
+.is-away .titlebar,
+.is-away .taskbar {
+  color: #7f8b8e;
+}
+
+.titlebar button,
+.taskbar button {
+  color: inherit;
+}
+
+/* ---------- 标题栏 ---------- */
+.titlebar nav {
+  display: flex;
+}
+
+.titlebar nav button {
+  padding: 0 14px;
+  color: var(--dim);
+}
+
+.titlebar nav button:hover {
+  background: var(--tint);
+  color: var(--fg);
+}
+
+.titlebar nav button[aria-current] {
+  background: var(--fg);
+  color: var(--ink);
+}
+
+.is-away .titlebar nav button[aria-current] {
+  background: #7f8b8e;
+}
+
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--dim);
+}
+
+.mini:hover {
+  background: var(--tint);
+}
+
+.mini svg {
+  width: 9px;
+  fill: var(--plan);
+}
+
+.mini b {
+  color: var(--fg);
+}
+
+.when-nav {
+  display: flex;
+  align-items: stretch;
+}
+
+.when-nav .date {
+  align-self: center;
+  min-width: 19ch;
+  text-align: center;
+}
+
+.arrow,
+.gear {
+  width: 28px;
+  display: grid;
+  place-items: center;
+}
+
+.arrow svg {
+  width: 10px;
+}
+
+.gear {
+  width: 36px;
+  margin-left: 8px;
+  color: var(--dim) !important;
+}
+
+.gear svg {
+  width: 14px;
+}
+
+.titlebar svg,
+.pane header svg,
+.fix svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.2;
+}
+
+.mini svg {
+  stroke: none;
+  fill: var(--plan);
+}
+
+.arrow:hover,
+.gear:hover,
+.back:hover,
+.caption button:hover {
+  background: var(--tint-2);
+}
+
+.back {
+  padding: 0 10px;
+  color: var(--dim) !important;
+}
+
+.back:hover {
+  color: var(--fg) !important;
+}
+
+.caption {
+  display: flex;
+}
+
+.caption button {
+  width: 46px;
+  display: grid;
+  place-items: center;
+}
+
+.caption svg {
+  width: 10px;
+  stroke-width: 1;
+}
+
+.caption button:last-child:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+/* ---------- 任务栏 ---------- */
+.taskbar {
+  padding: 0 6px;
+}
+
+.taskbar button {
+  position: relative;
+  padding: 0 10px;
+  color: var(--dim);
+}
+
+.taskbar button:hover {
+  background: var(--tint);
+}
+
+.taskbar button span {
+  margin-left: 6px;
+  color: var(--dim);
+}
+
+.taskbar button[aria-pressed='true'] {
+  color: var(--fg);
+}
+
+.taskbar button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 6px auto;
+  height: 2px;
+  background: var(--fg);
+}
+
+.taskbar .gap {
+  align-self: center;
+  padding-right: 12px;
+  text-align: right;
+  color: var(--dim);
+}
+
+.taskbar .fold {
+  color: var(--fg);
+}
+
+/* ---------- 桌面和窗格 ---------- */
+.desk {
+  position: relative;
+  overflow: hidden;
+}
+
+.desk .scene {
+  position: absolute;
+  inset: 0;
+}
+
+.pane {
+  position: absolute;
+  display: grid;
+  grid-template: 24px minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 0 5px 5px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 1;
+  transition:
+    opacity 140ms,
+    visibility 0s;
+  container-type: size;
+}
+
+.pane[data-open='false'] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 100ms,
+    visibility 0s 100ms;
+}
+
+.pane::before {
+  content: '';
+  position: absolute;
+  inset: 11px 5px 5px;
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.pane.is-focus::before {
+  border-color: var(--title);
+}
+
+.pane.is-moving {
+  z-index: 5;
+  opacity: 0.88;
+}
+
+.pane header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pane header h2,
+.pane header .note,
+.pane header .tools {
+  background: var(--ink);
+  padding: 0 6px;
+}
+
+.pane header h2 {
+  color: var(--title);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane.is-focus header h2 {
+  background: var(--title);
+  color: var(--dark);
+}
+
+.pane header .note {
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane header .tools {
+  display: flex;
+  margin-left: auto;
+  padding: 0 3px;
+  color: var(--dim);
+}
+
+.pane header .tools button {
+  width: 20px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+}
+
+.pane header .tools button:hover {
+  background: var(--tint-2);
+  color: var(--fg);
+}
+
+.pane header .tools svg {
+  width: 10px;
+}
+
+.pane-body {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 1px 1px;
+  overflow: hidden;
+}
+
+.pane footer {
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  height: 13px;
+  padding: 0 6px;
+  background: var(--ink);
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.bar {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+}
+
+.bar.is-row {
+  cursor: ew-resize;
+}
+
+.bar.is-col {
+  cursor: ns-resize;
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  background: var(--fg);
+  opacity: 0;
+  transition: opacity 120ms 60ms;
+}
+
+.bar.is-col::after {
+  inset: 3px 0;
+}
+
+.bar:hover::after,
+.bar.is-active::after {
+  opacity: 0.85;
+}
+
+.drop {
+  position: absolute;
+  z-index: 4;
+  border: 2px solid var(--fg);
+  background: rgb(236 231 218 / 0.25);
+  pointer-events: none;
+  transition: all 120ms;
+}
+
+/* ---------- 控件 ---------- */
+.btn {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 2px;
+  background: var(--tint-2);
+  color: var(--fg);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: rgb(236 231 218 / 0.26);
+}
+
+.btn:active {
+  background: rgb(236 231 218 / 0.12);
+}
+
+.btn.main {
+  background: var(--plan, var(--fg));
+  color: var(--dark);
+}
+
+.btn.main:hover {
+  background: color-mix(in oklab, var(--plan, var(--fg)) 84%, #fff);
+}
+
+.btn.main:active {
+  background: color-mix(in oklab, var(--plan, var(--fg)) 86%, #000);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.btn kbd {
+  margin-left: 8px;
+  font: inherit;
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.switch {
+  display: flex;
+  border-radius: 2px;
+  background: var(--tint);
+}
+
+.switch button {
+  padding: 0 10px;
+  border-radius: 2px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.switch button:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.switch button[aria-checked='true'] {
+  background: var(--tint-2);
+  color: var(--fg);
+}
+
+.switch button:disabled {
+  opacity: 0.4;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  background: var(--plan);
+}
+
+/* ---------- 计时 ---------- */
+.timer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 6px 14px 14px;
+  gap: 8px;
+}
+
+.about {
+  min-height: 20px;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about b {
+  color: var(--fg);
+}
+
+.readout {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+}
+
+.digits {
+  display: flex;
+  margin-left: -0.04em;
+  color: var(--dim);
+  font-size: clamp(44px, min(23.4cqw, 36cqh), 170px);
+  letter-spacing: 0;
+  line-height: 1.16;
+  font-variant-numeric: tabular-nums;
+  transition: color 160ms;
+}
+
+.is-running .digits,
+.digits.is-held {
+  color: var(--fg);
+}
+
+.unit {
+  display: flex;
+}
+
+.unit > i {
+  width: 0.5em;
+  text-align: center;
+  color: var(--plan);
+}
+
+.seg {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.seg.is-zero {
+  color: color-mix(in oklab, var(--fg) 34%, var(--ink));
+}
+
+.can-drag .seg {
+  cursor: grab;
+}
+
+.can-drag .seg:hover {
+  background: var(--tint);
+}
+
+.can-drag .seg.is-held {
+  background: var(--tint-2);
+  color: var(--fg);
+  cursor: grabbing;
+}
+
+.reel {
+  position: relative;
+  display: block;
+}
+
+.reel b {
+  position: absolute;
+  right: 0;
+}
+
+.reel .up {
+  bottom: 100%;
+}
+
+.reel .down {
+  top: 100%;
+}
+
+.fix {
+  position: absolute;
+  right: 0;
+  bottom: -5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--ink);
+  font-size: 12px;
+}
+
+.fix.is-more {
+  color: #8fdcb4;
+}
+
+.fix.is-less {
+  color: #ff9f8d;
+}
+
+.fix:hover {
+  background: color-mix(in oklab, var(--ink) 80%, #fff);
+}
+
+.fix svg {
+  width: 12px;
+}
+
+.meter {
+  display: flex;
+  height: 10px;
+}
+
+.meter i {
+  flex: 0 1 10.5px;
+  margin-right: 1.5px;
+  background:
+    linear-gradient(var(--plan), var(--plan)) 0 0 / calc(var(--full) * 100%) 100% no-repeat,
+    var(--tint-2);
+}
+
+.meter i.is-hour {
+  margin-right: 4.5px;
+}
+
+.meter i.is-extra {
+  background: color-mix(in oklab, var(--plan) 45%, #fff);
+}
+
+.facts {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  height: 30px;
+}
+
+.controls .main {
+  flex: 1;
+  height: 30px;
+  font-size: 13px;
+}
+
+/* 放到最大：刻度条跟着变大，按钮还是正常宽度 */
+@container (min-width: 640px) {
+  .timer {
+    padding: 20px 40px 32px;
+    gap: 14px;
+  }
+
+  .timer .readout {
+    align-items: flex-end;
+    padding-bottom: 12px;
+  }
+
+  .timer .meter {
+    height: 26px;
+  }
+
+  .timer .meter i {
+    flex-basis: 34px;
+  }
+
+  .timer .facts {
+    justify-content: flex-start;
+    gap: 28px;
+  }
+
+  .timer .controls {
+    width: 340px;
+    margin-bottom: 12cqh;
+  }
+
+  .timer .over {
+    top: 52px;
+    left: 40px;
+  }
+}
+
+.over {
+  position: absolute;
+  top: 30px;
+  left: 14px;
+  color: var(--plan);
+  font-size: 12px;
+}
+
+/* ---------- 别的计划 ---------- */
+.slot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 14px 4px;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.slot .left {
+  font-size: 14px;
+}
+
+.slot .left.is-met,
+.slot.is-rest {
+  color: var(--dim);
+}
+
+.slot.is-rest {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.slot .meter {
+  flex: 1;
+  min-width: 0;
+}
+
+.ratio {
+  font-size: 12px;
+}
+
+.ratio i {
+  color: var(--dim);
+}
+
+/* ---------- 列表 ---------- */
+.rows {
+  height: 100%;
+  overflow: auto;
+  padding: 2px 6px 8px;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 1px;
+  white-space: nowrap;
+}
+
+.rows li:hover {
+  background: var(--tint);
+}
+
+.rows li:focus {
+  outline: none;
+  background: var(--tint-2);
+}
+
+.rows .when {
+  flex: none;
+  width: 12ch;
+}
+
+.rows em {
+  color: var(--plan);
+}
+
+.rows .what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rows small {
+  margin-left: 8px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.rows .long {
+  margin-left: 8px;
+}
+
+/* 窗格窄的时候，先省掉结束时间和按钮 */
+@container (max-width: 262px) {
+  .rows .until {
+    display: none;
+  }
+
+  .rows .when {
+    width: 6ch;
+  }
+
+  .rows .btn {
+    display: none;
+  }
+
+  .rows li:hover .btn,
+  .rows li:focus-within .btn {
+    display: block;
+  }
+}
+
+.empty {
+  padding: 8px 14px;
+  color: var(--dim);
+}
+
+.todos {
+  display: grid;
+  grid-template: minmax(0, auto) 28px / minmax(0, 1fr);
+  height: 100%;
+}
+
+.todos .rows {
+  height: auto;
+  padding-bottom: 0;
+}
+
+.tick {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 10px;
+  border: 1px solid var(--dim);
+  border-radius: 1px;
+}
+
+.tick:hover {
+  border-color: var(--fg);
+  background: var(--tint-2);
+}
+
+.tick[aria-checked='true'] {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--plan) 70%, var(--ink))
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6l4.5-5' fill='none' stroke='%2316222a' stroke-width='1.8'/%3E%3C/svg%3E");
+}
+
+.is-done .what {
+  color: var(--dim);
+  text-decoration: line-through;
+  text-decoration-color: rgb(236 231 218 / 0.35);
+}
+
+.todos li input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin-left: -5px;
+  padding: 0 4px;
+  border: 1px solid var(--plan);
+  border-radius: 1px;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.todos li .swatch {
+  margin: 0 0 0 8px;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--dim);
+}
+
+.add span {
+  width: 14px;
+  margin-right: 10px;
+  text-align: center;
+}
+
+.add input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+}
+
+.add input::placeholder {
+  color: var(--dim);
+}
+
+.adjust {
+  height: 100%;
+  overflow: auto;
+  padding-top: 4px;
+}
+
+.adjust .rows {
+  height: auto;
+}
+
+.adjust .rows .btn {
+  height: 20px;
+  padding: 0 7px;
+}
+
+.short {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 4px 14px 8px;
+}
+
+.short b {
+  white-space: nowrap;
+  color: #ffb39f;
+}
+
+.arrange {
+  display: flex;
+  gap: 4px;
+}
+
+.arrange .btn {
+  height: 22px;
+  padding: 0 8px;
+}
+
+/* ---------- 单计划的进度 ---------- */
+.journey {
+  position: absolute;
+  inset: 2px 14px 12px;
+}
+
+.journey {
+  shape-rendering: crispEdges;
+}
+
+.journey .day {
+  fill: var(--plan);
+}
+
+.journey .day.is-short {
+  fill: color-mix(in oklab, var(--plan) 55%, var(--ink));
+}
+
+.journey .day.is-picked {
+  fill: var(--fg);
+}
+
+.journey .hit {
+  fill: transparent;
+}
+
+.journey g:hover > .hit {
+  fill: var(--tint-2);
+}
+
+.journey .base {
+  stroke: var(--rule);
+}
+
+.journey .goal-line {
+  stroke: var(--rule);
+  stroke-dasharray: 2 4;
+}
+
+.journey .today-line {
+  stroke: var(--fg);
+}
+
+.journey .month {
+  fill: var(--dim);
+  font-size: 11px;
+}
+
+.journey .stage rect {
+  fill: var(--tint);
+}
+
+.journey .stage.is-done rect {
+  fill: color-mix(in oklab, var(--plan) 42%, var(--ink));
+}
+
+.journey .stage .fill {
+  fill: color-mix(in oklab, var(--plan) 70%, var(--ink));
+}
+
+.journey .stage text {
+  fill: var(--fg);
+  font-size: 12px;
+}
+
+.journey .eta {
+  fill: var(--fg);
+}
+
+.forecast {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.forecast b {
+  color: var(--fg);
+}
+
+.forecast em {
+  margin-left: 8px;
+}
+
+.short-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  color: #ffb39f;
+}
+
+/* ---------- 浮在上面的 ---------- */
+.menu,
+.pop {
+  position: fixed;
+  z-index: 20;
+  border: 1px solid color-mix(in oklab, var(--ink) 60%, #fff);
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--ink) 92%, #fff);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+  font-size: 12px;
+  animation: rise 120ms ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+.menu {
+  min-width: 190px;
+  padding: 4px;
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 26px;
+  padding: 0 10px 0 4px;
+  border-radius: 2px;
+  text-align: left;
+}
+
+.menu button:hover,
+.menu button:focus {
+  outline: none;
+  background: var(--tint-2);
+}
+
+.menu button:disabled {
+  color: #7f8b8e;
+  background: none;
+}
+
+.menu .check {
+  width: 20px;
+  text-align: center;
+}
+
+.menu .label {
+  flex: 1;
+}
+
+.menu kbd {
+  margin-left: 20px;
+  font: inherit;
+  color: var(--dim);
+}
+
+.menu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.pop {
+  min-width: 250px;
+}
+
+.pop-title {
+  padding: 7px 12px 0;
+  color: var(--dim);
+}
+
+.form {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+
+.form label {
+  display: grid;
+  grid-template-columns: 10ch 1fr;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.form input,
+.form select {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.22);
+}
+
+.form select option {
+  background: #22313a;
+}
+
+.form .pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--dim);
+}
+
+.tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  max-width: 320px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in oklab, var(--ink) 60%, #fff);
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--ink) 90%, #fff);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--ink);
+  background: rgb(236 231 218 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- 月历 ---------- */
+.line {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.track {
+  height: 8px;
+  background:
+    linear-gradient(var(--plan), var(--plan)) 0 0 / calc(var(--done) * 100%) 100% no-repeat,
+    linear-gradient(var(--tint-2), var(--tint-2)) 0 0 / calc(var(--goal) * 100%) 100% no-repeat;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 22px repeat(var(--weeks), minmax(0, 1fr));
+  height: 100%;
+  padding: 0 1px 1px 0;
+}
+
+.weekday {
+  padding-left: 9px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 8px 16px;
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.cell:hover {
+  background: var(--tint);
+}
+
+.cell.is-picked {
+  background: var(--tint-2);
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+
+.cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 18px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.is-today .cell-top b {
+  margin-left: -4px;
+  padding: 0 4px;
+  background: var(--fg);
+  color: var(--ink);
+}
+
+.is-future .cell-top b,
+.is-rest .cell-top b,
+.cell-top i {
+  color: var(--dim);
+}
+
+@container (max-width: 660px) {
+  .cell-top .goal-of {
+    display: none;
+  }
+}
+
+.is-missed .cell-top em {
+  color: #ffb39f;
+}
+
+/* 一周一根绳：每格画一截，连起来就是整根 */
+.hang {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  min-height: 0;
+  margin: 3px -8px 0;
+  padding: 0 10px;
+  border-top: 1px solid var(--dim);
+}
+
+.spot {
+  position: relative;
+  flex: 1;
+}
+
+/* 目标：浅色的影子，和一道底边 */
+.spot u {
+  position: absolute;
+  inset: 0 0 auto;
+  border-bottom: 1px solid rgb(236 231 218 / 0.5);
+  background: var(--tint);
+}
+
+.towel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--plan);
+  color: var(--dark);
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.towel span {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.towel span + span {
+  border-top: 1px solid color-mix(in oklab, var(--plan) 45%, var(--dark));
+}
+
+/* 单计划：布窄一些，旁边写每一段学了多久 */
+.is-single .spot {
+  flex: 0 0 min(56%, 64px);
+}
+
+.is-single .towel {
+  overflow: visible;
+}
+
+.is-single .towel span {
+  position: relative;
+  overflow: visible;
+}
+
+.is-single .towel small {
+  position: absolute;
+  left: calc(100% + 7px);
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.towel.is-1 {
+  background: linear-gradient(to top, transparent 4px, #fff8 4px 6px, transparent 6px) var(--plan);
+}
+
+.towel.is-2 {
+  background: repeating-linear-gradient(to right, transparent 0 4px, #fff8 4px 5px) var(--plan);
+}
+
+.towel.is-3 {
+  background: repeating-linear-gradient(transparent 0 5px, #fff8 5px 6px) var(--plan);
+}
+
+.towel.is-4 {
+  background: linear-gradient(to top, #fff8 5px, transparent 5px) var(--plan);
+}
+
+.mark {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 16px;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark.is-owed {
+  color: #ffb39f;
+}
+
+.thatday {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 6px 14px 10px;
+}
+
+.thatday-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.thatday-head > span:last-child {
+  display: flex;
+  gap: 4px;
+}
+
+.thatday-plan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.thatday-plan .name {
+  flex: none;
+  width: 15ch;
+}
+
+.thatday-plan .meter {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+}
+
+.thatday-plan .meter i {
+  flex-basis: 7px;
+}
+
+.thatday .rows {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 0;
+}
+
+.thatday .rows li {
+  height: 22px;
+  font-size: 12px;
+}
+
+.total {
+  display: grid;
+  gap: 5px;
+  padding: 6px 14px;
+}
+
+.total-row {
+  display: grid;
+  grid-template-columns: 15ch 1fr 10ch;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.total-row.is-now {
+  color: var(--fg);
+}
+
+.total-row .ratio {
+  text-align: right;
+}
+
+/* ---------- 计划 ---------- */
+.stage-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 6px 14px 12px;
+  white-space: nowrap;
+}
+
+.stage-pane > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-pane .line {
+  white-space: normal;
+}
+
+.stage-pane .arrange {
+  margin-top: auto;
+}
+
+.hours-line b {
+  font-size: 30px;
+  line-height: 34px;
+  letter-spacing: -1px;
+}
+
+.hours-line span {
+  color: var(--dim);
+}
+
+.stage-pane.is-done .hours-line b,
+.stage-pane.is-upcoming .hours-line b {
+  color: var(--dim);
+}
+
+.meter.hours {
+  flex: none;
+}
+
+.stage-pane.is-done .meter i {
+  opacity: 0.6;
+}
+
+.about-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 8px 14px 12px;
+  overflow: auto;
+}
+
+dl > div {
+  display: grid;
+  grid-template-columns: 11ch 1fr;
+  line-height: 22px;
+}
+
+dt {
+  color: var(--dim);
+}
+
+dd {
+  margin: 0;
+}
+
+.about-end {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.stage-list {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.stage-list > div {
+  display: grid;
+  grid-template-columns: 9ch 1fr 11ch;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-list > .is-done,
+.stage-list > .is-upcoming {
+  color: var(--dim);
+}
+
+.stage-list .ratio {
+  text-align: right;
+}
+
+.stage-list .arrange {
+  margin-top: 4px;
+}
+
+.plans {
+  height: 100%;
+  padding: 2px 6px 6px;
+  overflow: auto;
+}
+
+.plans-head,
+.plans-row {
+  display: grid;
+  grid-template-columns: 160px minmax(90px, 1fr) 84px 132px 44px 128px 108px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.plans-head {
+  height: 22px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.plans-row {
+  height: 32px;
+}
+
+.plans-row i:not(.swatch) {
+  color: var(--dim);
+}
+
+.plans-row:hover {
+  background: var(--tint);
+}
+
+.plans-row[aria-selected='true'] {
+  background: var(--tint-2);
+}
+
+.plans-row:focus {
+  outline: none;
+}
+
+.plans-row .is-late {
+  color: #ffb39f;
+}
+
+@container (max-width: 1000px) {
+  .plans-head,
+  .plans-row {
+    grid-template-columns: 160px minmax(80px, 1fr) 84px 132px 44px 108px;
+  }
+
+  .plans .wide:nth-child(6) {
+    display: none;
+  }
+}
+
+.plan-form .field {
+  display: grid;
+  grid-template-columns: 9ch 1fr;
+  align-items: center;
+}
+
+.days {
+  display: flex;
+  gap: 3px;
+}
+
+.days button {
+  flex: 1;
+  height: 26px;
+  border-radius: 2px;
+  background: var(--tint);
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.days button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--dark);
+}

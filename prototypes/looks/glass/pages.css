@@ -1,0 +1,533 @@
+/* 画布上的标签、时间尺、月历、计划页 */
+.pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pins > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+}
+.stagepin {
+  width: 0;
+  pointer-events: none;
+}
+.stagepin div {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  display: grid;
+  padding: 3px 8px 4px;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--thin);
+  transform: translateX(-50%);
+}
+.stagepin b {
+  font-size: 13px;
+}
+.stagepin span {
+  color: var(--soft);
+}
+.stagepin[data-state='current'] b {
+  color: var(--accent);
+}
+.plate {
+  display: grid;
+  margin-left: -50px;
+  width: 100px;
+  padding: 3px 7px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  background: var(--thin);
+}
+.plate b {
+  overflow: hidden;
+  font-weight: var(--strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plate span {
+  color: var(--soft);
+}
+.plate > .meter {
+  display: block;
+  margin-top: 4px;
+}
+.plate:hover {
+  background: linear-gradient(var(--hover), var(--hover)), var(--thin);
+}
+.plate[aria-pressed='true'] {
+  border-color: var(--rim-top);
+  background: var(--glass);
+}
+.plate[data-wait] span,
+.plate [data-running] {
+  color: var(--accent);
+}
+.leaftag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: var(--glass-solid);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+.leaftag small {
+  color: var(--soft);
+}
+
+/* ---------- 时间尺 ---------- */
+.bottom {
+  position: absolute;
+  bottom: 8px;
+  pointer-events: auto;
+}
+.ruler {
+  padding: 6px 12px;
+  border-radius: 8px;
+  touch-action: none;
+}
+.ruler svg {
+  display: block;
+  overflow: visible;
+}
+.ruler text {
+  font-size: 11px;
+  fill: var(--soft);
+}
+.ruler .month line {
+  stroke: var(--rule);
+}
+.ruler .stage line {
+  stroke: var(--soft);
+}
+.ruler .stage[data-state='current'] line {
+  stroke: var(--accent);
+}
+.ruler .stage[data-state='current'] text {
+  fill: var(--text);
+}
+.ruler .stage .due {
+  stroke-dasharray: 2 2;
+}
+.ruler .ahead line {
+  stroke: var(--accent);
+  stroke-dasharray: 1 4;
+}
+.ruler .ahead circle {
+  fill: none;
+  stroke: var(--accent);
+}
+.ruler .lane rect {
+  stroke: none;
+}
+.ruler .lane[data-dim] {
+  opacity: 0.55;
+}
+.ruler .lane .base {
+  opacity: 0.4;
+}
+.ruler .today {
+  stroke: var(--accent);
+  stroke-dasharray: 2 2;
+}
+.ruler .head line {
+  stroke: var(--accent);
+}
+.ruler .head path {
+  fill: var(--accent);
+}
+
+/* ---------- 月历、计划共用的底板 ---------- */
+.sheets {
+  position: absolute;
+  top: 44px;
+  bottom: 32px;
+}
+.sheet {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.month.sheet {
+  display: grid;
+  grid-template-rows: 26px 1fr;
+}
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  font-size: 12px;
+  color: var(--soft);
+  border-bottom: 1px solid var(--rule);
+}
+.weekdays span {
+  padding-left: 8px;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  min-height: 0;
+}
+.cells > * {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.cells > :nth-child(7n) {
+  border-right: 0;
+}
+.cells button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 8px 5px;
+  text-align: left;
+}
+.cells button:hover {
+  background: var(--hover);
+}
+.cells button[aria-pressed='true'] {
+  background: var(--pick);
+  box-shadow: inset 0 0 0 1px var(--soft);
+}
+.cells .head {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cells .head b {
+  font-size: 13px;
+  font-weight: var(--strong);
+  font-variant-numeric: tabular-nums;
+}
+.cells button[data-status='future'] .head b,
+.cells button[data-status='rest'] .head b {
+  color: var(--soft);
+}
+.cells button[data-today] .head b {
+  margin: 0 -5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.cells button[data-today] .head em {
+  margin-left: 5px;
+}
+.cells .head em {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  color: var(--soft);
+}
+.cells .foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.cells[data-narrow] .foot:not([data-quiet]) small {
+  display: none;
+}
+.cells .foot b {
+  font-weight: var(--strong);
+}
+.cells .foot small,
+.cells .foot[data-quiet] {
+  color: var(--soft);
+}
+/* 达标：一个小勾 */
+.cells .ok {
+  width: 9px;
+  height: 5px;
+  margin: 0 0 3px auto;
+  border: solid var(--accent);
+  border-width: 0 0 1.5px 1.5px;
+  transform: rotate(-45deg);
+}
+.cells .buds {
+  position: absolute;
+  inset: calc(var(--ground) - var(--bud)) 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.cells .buds svg {
+  height: var(--bud);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.85;
+}
+.cells .when {
+  position: absolute;
+  inset: auto 8px 23px;
+  height: 2px;
+  background: var(--rule);
+}
+.cells .when i {
+  position: absolute;
+  height: 2px;
+  background: var(--plan-1);
+}
+.weeks {
+  display: grid;
+  gap: 5px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.weeks li {
+  display: grid;
+  grid-template-columns: 64px 1fr 40px;
+  align-items: center;
+}
+.weeks span:first-child {
+  color: var(--soft);
+}
+.weeks .num:last-child {
+  text-align: right;
+}
+[data-id='month'] .rows {
+  margin-top: 9px;
+  padding-top: 5px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ---------- 计划 ---------- */
+.split.sheet {
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+.split table {
+  display: grid;
+  grid-template: minmax(150px, 1fr) / clamp(88px, 9vw, 108px) repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: auto;
+  height: 100%;
+}
+.split :is(thead, tbody, tr) {
+  display: contents;
+}
+.split tr > :first-child {
+  padding-left: 14px;
+  color: var(--soft);
+  font-weight: inherit;
+}
+.split th,
+.split td {
+  min-width: 0;
+  padding: 7px 12px;
+  text-align: left;
+  border-top: 1px solid var(--rule);
+}
+.split td,
+.split thead th {
+  border-left: 1px solid var(--rule);
+}
+.split thead th {
+  position: relative;
+  border-top: 0;
+}
+.split thead th:first-child {
+  border-left: 0;
+}
+.split .pot {
+  position: absolute;
+  inset: 6px 6px 38px;
+}
+.split thead span {
+  position: absolute;
+  inset: auto 6px 5px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  font-weight: var(--strong);
+}
+.split thead b {
+  overflow: hidden;
+  font-weight: var(--strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.split thead em {
+  margin-left: auto;
+  padding-right: 6px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: var(--regular);
+  color: var(--soft);
+}
+.split thead [data-state='current'] em {
+  color: var(--accent);
+}
+.split thead .icon {
+  margin-left: auto;
+}
+.split [data-focus] {
+  background: var(--hover);
+}
+.split small,
+.split .acts button {
+  display: inline-block;
+  white-space: nowrap;
+}
+.split small {
+  color: var(--soft);
+}
+.split .acts button {
+  padding-inline: 8px;
+}
+.split .own {
+  display: block;
+}
+.split .big {
+  font-size: 20px;
+}
+.split .meter {
+  margin-top: 5px;
+}
+.split .acts {
+  margin-top: 7px;
+}
+.stagewise td[data-state='done'] .meter i {
+  background: var(--soft);
+}
+.bars {
+  display: flex;
+  gap: 2px;
+  height: 40px;
+}
+.bars span {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex: 1 1 0;
+  justify-content: center;
+}
+.bars i {
+  width: 5px;
+  min-height: 1px;
+  background: var(--fill, var(--plan-1));
+}
+.bars u {
+  position: absolute;
+  inset: auto calc(50% - 5px) auto;
+  height: 1px;
+  background: var(--soft);
+}
+.mini li {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mini li:not([data-state='current']) {
+  color: var(--soft);
+}
+.panel h3 {
+  margin: 12px 0 7px;
+  font-size: 12px;
+  font-weight: var(--regular);
+  color: var(--soft);
+}
+.panel .goal {
+  margin-bottom: 8px;
+}
+.panel .goal + .meter {
+  margin-bottom: 9px;
+}
+
+/* ---------- 新建、编辑 ---------- */
+.panel.form {
+  inset: 60px auto auto 50%;
+  width: 340px;
+  margin-left: -170px;
+  background: var(--glass-solid);
+  animation: appear 140ms ease-out;
+}
+.planform {
+  display: grid;
+  gap: 9px;
+  padding-top: 4px;
+}
+.planform label,
+.planform .pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.planform label > span,
+.planform .pick > span {
+  flex: none;
+  width: 56px;
+  color: var(--soft);
+}
+.planform input:not([type='number']) {
+  flex: 1;
+  min-width: 0;
+}
+.planform input[type='number'] {
+  width: 76px;
+}
+.planform .pick > button {
+  flex: 1;
+  height: 26px;
+  border-radius: 5px;
+  color: var(--soft);
+  background: var(--hover);
+}
+.planform .pick > button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--press);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.planform .stagelist {
+  align-items: start;
+}
+.planform .stagelist > span {
+  line-height: 26px;
+}
+.planform .stagelist > div {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  justify-items: start;
+}
+.planform .stagelist input {
+  width: 100%;
+}
+.quiet {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 5px;
+}
+.quiet:hover {
+  background: var(--hover);
+}
+.planform .acts {
+  justify-content: flex-end;
+  margin-top: 4px;
+}
