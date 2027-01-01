@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <title>Learnis 界面皮肤原型</title>
+  <style>
+    /* 外壳只是原型的操作条，不属于软件界面 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    body {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 1fr 52px;
+      background: #8d9499;
+      color: #fff;
+      font:
+        13px/1.4 'HarmonyOS Sans SC',
+        'Microsoft YaHei UI',
+        sans-serif;
+    }
+    main {
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      overflow: hidden;
+    }
+    iframe {
+      flex: none;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.25),
+        0 20px 48px -8px rgb(0 0 0 / 0.45);
+    }
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 0 20px;
+      background: #23272a;
+      white-space: nowrap;
+    }
+    fieldset {
+      display: flex;
+      gap: 2px;
+      padding: 0;
+      border: 0;
+    }
+    fieldset label {
+      padding: 5px 10px;
+      border-radius: 5px;
+    }
+    fieldset label:hover {
+      background: #363c40;
+    }
+    fieldset label:has(:checked) {
+      background: #fff;
+      color: #15191c;
+    }
+    fieldset label:has(:focus-visible) {
+      outline: 2px solid #fff;
+    }
+    fieldset input {
+      position: absolute;
+      opacity: 0;
+    }
+    .time {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .time input {
+      width: 220px;
+      accent-color: #fff;
+    }
+  </style>
+  <main><iframe title="软件窗口"></iframe></main>
+  <footer>
+    <fieldset aria-label="方向" id="style">
+      <label><input type="radio" name="s" value="dots" />点阵</label>
+      <label><input type="radio" name="s" value="tiles" />平铺</label>
+      <label><input type="radio" name="s" value="tracks" />轨道</label>
+      <label><input type="radio" name="s" value="glass" />玻璃</label>
+      <label><input type="radio" name="s" value="book" />书</label>
+    </fieldset>
+    <fieldset aria-label="计划数量" id="plans">
+      <label><input type="radio" name="p" value="1" />单计划</label>
+      <label><input type="radio" name="p" value="4" />多计划</label>
+    </fieldset>
+    <fieldset aria-label="窗口大小" id="size">
+      <label><input type="radio" name="z" value="960x640" />最小</label>
+      <label><input type="radio" name="z" value="1200x780" />默认</label>
+      <label><input type="radio" name="z" value="1600x1000" />大</label>
+    </fieldset>
+    <label class="time"
+      >拖动看一天的变化 <input type="range" min="420" max="1410" value="931" /><output
+        >15:31</output
+      ></label
+    >
+  </footer>
+  <script type="module">
+    // 选了什么记在网址里，刷新还在
+    const picks = {
+      style: 'dots',
+      plans: '1',
+      size: '1200x780',
+      ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))),
+    };
+    const frame = document.querySelector('iframe');
+    const range = document.querySelector('[type=range]');
+    let moved = false;
+
+    const fit = () => {
+      const [w, h] = picks.size.split('x').map(Number);
+      const main = document.querySelector('main');
+      // 屏幕放不下时整体缩小，窗口里仍是真实大小
+      const scale = Math.min(1, (main.clientWidth - 24) / w, (main.clientHeight - 24) / h);
+      Object.assign(frame.style, {
+        width: `${w}px`,
+        height: `${h}px`,
+        transform: `scale(${scale})`,
+        margin: '-1000px',
+      });
+    };
+    const open = () => {
+      frame.src = `${picks.style}/index.html?plans=${picks.plans}`;
+      document.title = document.querySelector('#style :checked').parentElement.textContent;
+    };
+    const send = () => frame.contentWindow.postMessage({ now: Number(range.value) }, '*');
+
+    for (const [name, value] of Object.entries(picks)) {
+      const group = document.getElementById(name);
+      if (!group) continue;
+      const input = group.querySelector(`[value="${value}"]`);
+      if (input) input.checked = true;
+      group.onchange = (e) => {
+        picks[name] = e.target.value;
+        location.hash = new URLSearchParams(picks);
+        if (name === 'size') fit();
+        else open();
+      };
+    }
+    range.oninput = () => {
+      moved = true;
+      const m = Number(range.value);
+      document.querySelector('output').textContent =
+        `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      send();
+    };
+    frame.onload = () => moved && send();
+    addEventListener('resize', fit);
+    fit();
+    open();
+  </script>
+</html>
