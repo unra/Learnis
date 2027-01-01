@@ -1,0 +1,567 @@
+/* 一种蓝墨印在浅灰蓝的纸上；洋红只表示「现在」，和海图上手写的注记一样 */
+:root {
+  --sea: #edf0f8;
+  --shore-1: #c6d2f3;
+  --shore-2: #d5def6;
+  --shore-3: #e1e8f8;
+  --blank: #fbfcff;
+  --line: #a7b5e2;
+  --level-1: #c3d0f9;
+  --level-2: #a0b4f4;
+  --level-3: #7690ee;
+  --level-4: #4a69e0;
+  --level-5: #2a44ca;
+  --level-6: #17278c;
+  --ink: #131b52;
+  --ink-soft: #4b5690;
+  --now: #dd0f72;
+  --bar: #18215f;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+  background: var(--sea);
+  color: var(--ink);
+  font:
+    13px/1.45 Bahnschrift,
+    DengXian,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  cursor: default;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.window {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: grid;
+  grid-template: 36px minmax(0, 1fr) 28px / minmax(0, 1fr) var(--dock);
+}
+
+/* ---------- 标题栏 ---------- */
+.title {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  background: var(--bar);
+  color: #fff;
+  transition: background 0.16s;
+}
+.blurred .title {
+  background: #59639c;
+}
+.title > b {
+  padding: 0 18px 0 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.title nav {
+  display: flex;
+  height: 100%;
+}
+/* 当前页是一格：两头是六边形的尖角 */
+.title nav button {
+  position: relative;
+  isolation: isolate;
+  padding: 0 20px;
+  color: #ccd3f5;
+}
+.title nav button::before {
+  content: '';
+  position: absolute;
+  inset: 5px 2px;
+  z-index: -1;
+  clip-path: polygon(
+    7.5px 0,
+    calc(100% - 7.5px) 0,
+    100% 50%,
+    calc(100% - 7.5px) 100%,
+    7.5px 100%,
+    0 50%
+  );
+}
+.title nav button:hover {
+  color: #fff;
+}
+.title nav button:hover::before {
+  background: #2c3881;
+}
+.title nav [aria-current] {
+  color: var(--ink) !important;
+  font-weight: 700;
+}
+.title nav [aria-current]::before {
+  background: var(--sea) !important;
+}
+.title :focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+.system {
+  margin-left: auto;
+  display: flex;
+  height: 100%;
+}
+.system button {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.system button:hover {
+  background: #2c3881;
+}
+.system .shut:hover {
+  background: #c42b1c;
+}
+.system svg:not(.lucide) {
+  width: 10px;
+  fill: none;
+  stroke: currentcolor;
+}
+.mini {
+  display: flex;
+  align-items: center;
+  margin-left: 22px;
+  height: 100%;
+}
+.mini .icon {
+  color: #fff;
+}
+.mini .icon:hover {
+  background: #2c3881;
+}
+.mini > button:last-child {
+  padding: 4px 6px;
+}
+.mini b {
+  margin-left: 10px;
+  font-weight: 400;
+  color: #ccd3f5;
+}
+.mini.on b {
+  color: #ff8fc2;
+}
+
+/* ---------- 按钮 ---------- */
+.btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--shore-2);
+  clip-path: polygon(
+    8.5px 0,
+    calc(100% - 8.5px) 0,
+    100% 50%,
+    calc(100% - 8.5px) 100%,
+    8.5px 100%,
+    0 50%
+  );
+  transition: background 0.12s;
+}
+.btn.small {
+  height: 24px;
+  padding: 0 13px;
+  font-size: 12px;
+}
+.btn.small::before {
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+}
+.btn:hover::before {
+  background: var(--shore-1);
+}
+.btn:active::before {
+  background: var(--level-2);
+}
+.btn.main {
+  color: #fff;
+}
+.btn.main::before {
+  background: var(--level-5);
+}
+.btn.main:hover::before {
+  background: var(--level-6);
+}
+.btn.main:active::before {
+  background: var(--ink);
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.icon:hover {
+  background: var(--shore-2);
+}
+.icon:active {
+  background: var(--shore-1);
+}
+
+/* ---------- 地图 ---------- */
+main {
+  position: relative;
+  min-width: 0;
+}
+.map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+.map > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map.month,
+.map.plans {
+  animation: in 0.16s;
+}
+.map.panning {
+  cursor: grabbing;
+}
+.map > .overview {
+  inset: auto;
+  border: 1px solid var(--ink);
+}
+.pulse {
+  position: absolute;
+  left: calc(var(--s) * -1);
+  top: calc(var(--s) * -1.155);
+  width: calc(var(--s) * 2);
+  height: calc(var(--s) * 2.31);
+  pointer-events: none;
+  fill: none;
+  opacity: 0;
+}
+.pulse path {
+  stroke: var(--now);
+  stroke-width: 0.5;
+}
+.name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.3;
+  font-size: 12px;
+  text-shadow:
+    0 0 3px var(--blank),
+    0 0 3px var(--blank),
+    0 0 3px var(--blank),
+    0 0 5px var(--blank),
+    0 0 5px var(--blank);
+}
+.name b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.name .on {
+  color: var(--now);
+  font-weight: 600;
+}
+
+/* ---------- 左上角计时 ---------- */
+.corner {
+  position: absolute;
+  left: 20px;
+  top: 16px;
+}
+.timer header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.timer h1 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.timer header span {
+  color: var(--ink-soft);
+}
+.read {
+  display: flex;
+  align-items: center;
+  margin: 8px 0 10px;
+  height: 58px;
+}
+.read > i {
+  margin-right: 8px;
+  font:
+    300 40px/1 Bahnschrift,
+    sans-serif;
+}
+.digits {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linejoin: miter;
+  cursor: grab;
+  touch-action: none;
+}
+.digits .area {
+  fill: transparent;
+  stroke: none;
+}
+.digits:active {
+  cursor: grabbing;
+}
+.digits .colon path {
+  fill: currentcolor;
+  stroke: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 12px;
+  color: #0b7a4b;
+}
+.badge.less {
+  color: #b3261e;
+}
+.badge .icon {
+  color: inherit;
+}
+.timer .body {
+  display: flex;
+  gap: 16px;
+}
+.timer .side {
+  order: -1;
+  width: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.timer .side p {
+  height: 24px;
+  font-weight: 700;
+}
+.timer dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 12px;
+  margin: 8px 0 auto;
+}
+.timer dt {
+  color: var(--ink-soft);
+}
+.timer dd {
+  margin: 0;
+}
+.timer .go {
+  margin-top: 10px;
+  width: 112px;
+}
+.switch {
+  display: flex;
+  gap: 14px;
+}
+.switch button {
+  height: 24px;
+  color: var(--ink-soft);
+  border-bottom: 2px solid transparent;
+}
+.switch button:hover {
+  color: var(--ink);
+}
+.switch [aria-checked='true'] {
+  color: var(--ink);
+  font-weight: 700;
+  border-color: var(--ink);
+}
+.timer .other {
+  margin-top: 8px;
+  color: var(--now);
+}
+.timer .other:hover {
+  text-decoration: underline;
+}
+.timer.compact .read {
+  height: 44px;
+  margin: 4px 0 6px;
+}
+.timer.compact .body {
+  gap: 10px;
+}
+.timer.compact .side {
+  width: 122px;
+}
+.timer.compact dl {
+  margin-top: 4px;
+}
+
+/* ---------- 阶段的地图注记 ---------- */
+.callouts {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  bottom: 20px;
+  width: 210px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.callouts section {
+  pointer-events: auto;
+}
+.callouts section > button {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 3px;
+  margin-bottom: 5px;
+}
+.callouts .sel > button,
+.callouts section > button:hover {
+  border-bottom-width: 3px;
+  padding-bottom: 1px;
+}
+.callouts p {
+  color: var(--ink-soft);
+}
+.callouts.compact {
+  width: 186px;
+}
+.figure b {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.acts {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* ---------- 状态栏 ---------- */
+.status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 6px 0 16px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.status output {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  color: var(--ink);
+}
+.status .btn.small {
+  height: 20px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend i {
+  width: 11px;
+  height: 12.7px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.zoom {
+  display: flex;
+}
+.legend .l0 {
+  background: radial-gradient(closest-side, var(--blank) 72%, var(--line) 76%);
+}
+.l1 {
+  background: var(--level-1);
+}
+.l2 {
+  background: var(--level-2);
+}
+.l3 {
+  background: var(--level-3);
+}
+.l4 {
+  background: var(--level-4);
+}
+.l5 {
+  background: var(--level-5);
+}
+.l6 {
+  background: var(--level-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
